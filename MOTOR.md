@@ -1,0 +1,120 @@
+# Motor de mascotes para navegador
+
+Abra `exemplos/controle.html` com a pasta descompactada. Na Pipa, toque em **Entregar**. Com a carta em voo, mude a expressão e toque em **Saltar juntos**. O movimento da carta continua. No Lume, use **Ver agenda** e experimente os dois resultados. Os comandos da página simulam eventos locais.
+
+## Incorporar o Lume
+
+Copie `motor-mascotes.js` para seu projeto. A biblioteca inclui Lume, Pipa e Pingo, funciona sem dependências ou conexão externa e usa um Shadow DOM por personagem. Use um elemento vazio para cada instância. Para uma página com scripts de terceiros restritos, sirva a biblioteca pelo seu próprio domínio.
+
+```html
+<div id="assistente" style="width:min(100%, 440px);aspect-ratio:640/430"></div>
+<p id="estado" role="status"></p>
+<script src="./motor-mascotes.js"></script>
+<script>
+  const lume = MotorMascotes.montar(document.getElementById('assistente'), 'lume')
+  const estado = document.getElementById('estado')
+  let pedido = 0
+
+  // A aplicação deve chamar esta função com uma operação que devolva
+  // 'confirmada' ou 'ocupado' após validar a reserva.
+  async function acompanharReserva(operacao) {
+    const atual = ++pedido
+    lume.evento('Consultar agenda')
+    estado.textContent = 'Consultando a agenda…'
+    try {
+      const resultado = await operacao()
+      if (pedido !== atual) return
+      if (resultado === 'confirmada') {
+        lume.evento('Reserva feita')
+        estado.textContent = 'Reserva confirmada.'
+      } else if (resultado === 'ocupado') {
+        lume.evento('Horário ocupado')
+        estado.textContent = 'Esse horário está ocupado.'
+      } else {
+        throw new Error('Resposta desconhecida')
+      }
+    } catch (erro) {
+      if (pedido !== atual) return
+      lume.repouso()
+      estado.textContent = 'Não foi possível verificar a reserva.'
+    }
+  }
+</script>
+```
+
+Os nomes disponíveis podem ser consultados em `lume.eventos()`. **Consultar agenda** continua examinando as linhas até a próxima resposta. O contador acima impede que a resposta de uma consulta anterior mude o rosto depois da atual. As regras de disponibilidade e o registro das reservas ficam a cargo do sistema do salão.
+
+## Combinar os canais
+
+```js
+lume.evento('Reserva feita')             // contexto e objeto da cena
+lume.humor('curious')                    // expressão persistente
+lume.olhar(.9, -.3)                      // ponto à direita e um pouco acima
+lume.corpo('jump', { height: 36, air: 22 })
+lume.efeito('shine', { amount: 85 })
+```
+
+| Chamada | Opções |
+| --- | --- |
+| `evento(nome)` | Inicia a reação configurada. Confira os nomes em `eventos()`. |
+| `humor(id)` | `free`, `happy`, `curious`, `doubt`, `sad`, `sleep`, `surprise`, `thinking`. |
+| `olhar(id)` | `cursor`, `left`, `front`, `right`, `up`, `down` ou dois números entre −1 e 1. O eixo Y cresce para baixo. |
+| `corpo(id, opcoes)` | `jump`, `nod`, `recoil`, `float`, `off`. A amplitude `height` vai de 6 a 48 unidades. O voo `air` vai de 12 a 40 intervalos a 60 Hz. |
+| `efeito(id, opcoes)` | `shine`, `hearts`, `confetti`, `off`. A opacidade `amount` vai de 10 a 100. |
+| `liberar()` | Devolve à cena o controle da expressão e do olhar e encerra os impulsos manuais. |
+| `repouso()` | Interrompe a sequência ou a espera e volta à pose inicial. |
+| `reagir(nome)` | Inicia uma das cenas salvas em `cenas()`. |
+| `reproduzir()`, `pausar()`, `continuar()` | Controlam a reprodução. |
+| `destruir()` | Cancela o ciclo e retira o personagem da página. |
+
+`opcoes()` devolve os identificadores e rótulos. Ações e efeitos temporários podem se sobrepor à cena. O disparo mais recente de um canal toma o lugar do anterior nesse canal. O humor e o alvo permanecem até outro comando ou até `liberar()`. O sistema operacional pode pedir movimento reduzido. Nesse modo o player mostra a pose representativa de cada cena e recusa impulsos e partículas avulsas. A aplicação deve continuar mostrando o estado em texto.
+
+## Seu personagem
+
+1. Em `estudio.html`, importe o desenho em camadas. Selecione **Configurar camadas** e atribua os olhos, a boca e uma parte para balançar no impulso, como folha ou orelha. A sombra é opcional. Ajuste o nível do chão para coincidir com o ponto de apoio.
+2. Escolha um gesto ou crie poses próprias com objetos do personagem. Para alternar expressões em uma imagem simples, mantenha olhos e boca em camadas separadas. A abertura dos olhos e a escala da boca dependem do desenho que você fornecer. Os personagens prontos também possuem animações próprias.
+3. Escolha a expressão, o olhar, o corpo e o efeito. Cada botão triangular testa o canal ao lado. **Ajustar tempo e intensidade** permite regular o impulso e o efeito. O início automático segue a ação. Um início manual posiciona os dois acentos em uma porcentagem da duração.
+4. **Adicionar à sequência** guarda uma cópia das escolhas. Clique na cena para mudar seus controles. Os botões −1 e +1 percorrem o tempo da sequência em passos de 1/60 s. O quadro 0 é o início. A velocidade de reprodução altera a duração percebida.
+5. Salve o projeto JSON, mantenha o arquivo disponível no seu site e carregue-o na biblioteca. A consulta a seguir roda em uma página servida por HTTP. Para abrir diretamente do disco, use o HTML interativo exportado.
+
+```js
+const resposta = await fetch('./meu-mascote.json')
+if (!resposta.ok) throw new Error('Falha ao abrir o projeto')
+const projeto = await resposta.json()
+projeto.startIdle = true
+const personagem = MotorMascotes.montar(document.querySelector('#personagem'), projeto)
+personagem.evento(personagem.eventos()[0])
+```
+
+Use `MotorMascotes.criar('pipa')`, `MotorMascotes.criar('lume')` ou `MotorMascotes.criar('pingo')` para obter uma cópia editável de um exemplo. O HTML exportado expõe os mesmos comandos em `window.mascote`. No SVG exportado a sequência é fixa e as interações não são executadas.
+
+## Movimento e verificação
+
+A trajetória do salto segue uma parábola. A altura é `4 × H × u × (1 − u)`, com u de 0 a 1. O salto padrão prepara o corpo durante seis quadros e separa os dois apoios por 22 intervalos, aproximadamente 367 ms. Há 21 quadros intermediários no ar, cerca de 350 ms. A amplitude de 36 unidades é uma escolha para o palco de 640 × 430. O motor encurta a preparação e o voo quando faltaria tempo para o pouso. A compressão mantém a base no chão e a sombra fica fora do corpo.
+
+O arquivo `estudio/canais.js` define os acentos, a trajetória e os efeitos. `estudio/motor.js` aplica as poses ao desenho. `estudio/painel.js` configura os controles. `estudio/biblioteca.js` cria instâncias isoladas. Execute `python build.py` para gerar o editor e a biblioteca. Para validar com Playwright e Chromium, rode `python estudio/testar.py` e `python estudio/testar_motor.py`. Se for necessário, defina a variável de ambiente CHROMIUM com o caminho do executável.
+
+## Projetos da galeria
+
+`MotorMascotes.galeria()` lista os três projetos incluídos. Cada entrada contém o identificador, o nome, as versões, as cores e o papel do personagem. Use `criar` para obter uma cópia independente das camadas, poses e eventos.
+
+```html
+<div id="vaso" style="max-width:440px;aspect-ratio:640/430"></div>
+<button id="regar">Regar</button>
+<button id="flor">Florescer</button>
+<script src="./motor-mascotes.js"></script>
+<script>
+  const projeto = MotorMascotes.criar('pingo')
+  const pingo = MotorMascotes.montar(document.getElementById('vaso'), projeto)
+  document.getElementById('regar').onclick = () => pingo.evento('Regar')
+  document.getElementById('flor').onclick = () => pingo.evento('Meta atingida')
+</script>
+```
+
+- `pingo.velocidade(0.5)` ajusta a velocidade. Os valores aceitos são 0.25, 0.5, 1, 1.5 e 2.
+- `pingo.estado()` retorna o tempo em segundos, o identificador do gesto e os indicadores `rodando` e `pausado`.
+- `pingo.destruir()` encerra a instância e remove o botão. Uma nova montagem no mesmo elemento também encerra a anterior.
+
+Nos projetos JSON, `sx` e `sy` multiplicam a escala nos dois eixos. O valor `reveal` controla a máscara retangular de uma camada com `curtain`. Os três usam porcentagens e têm valor padrão de 100. A fase de piscada em segundos é configurada em `blinkOffset`.
+
+Para verificar os personagens da biblioteca, a galeria, o editor e o planejador de cenas, execute `python estudio/testar_galeria.py` após `python build.py`.

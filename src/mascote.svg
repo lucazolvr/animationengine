@@ -1,0 +1,52 @@
+<svg class="ld-avatar" viewBox="0 0 1254 1254" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <image id="paint-bottle" width="800" height="1008" href="{{art/bottle.webp}}" preserveAspectRatio="none"/>
+<image id="paint-white" width="193" height="262" href="{{art/white.webp}}" preserveAspectRatio="none"/>
+<image id="paint-wink" width="227" height="132" href="{{art/wink.webp}}" preserveAspectRatio="none"/>
+<image id="paint-mouth" width="233" height="132" href="{{art/mouth.webp}}" preserveAspectRatio="none"/>
+    <mask id="eye-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="193" height="262" style="mask-type:alpha"><use href="#paint-white"/></mask>
+    <radialGradient id="lume-iris" cx="46%" cy="35%" r="74%">
+      <stop stop-color="#250f27"/><stop offset=".56" stop-color="#34132e"/>
+      <stop offset=".86" stop-color="#592040"/><stop offset="1" stop-color="#71314e"/>
+    </radialGradient>
+    <radialGradient id="blush"><stop stop-color="#cb215a" stop-opacity=".86"/><stop offset="1" stop-color="#d81e66" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lip" x2=".25" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#260822"/><stop offset=".64" stop-color="#67143e"/><stop offset="1" stop-color="#96315b"/></linearGradient>
+  </defs>
+  <g class="bottle">
+    <use class="glass" href="#paint-bottle" x="220" y="110"/>
+    <g class="features">
+      <g class="blush" opacity="0" fill="url(#blush)"><ellipse cx="379" cy="821" rx="65" ry="32"/><ellipse cx="853" cy="821" rx="64" ry="32"/></g>
+      <g class="eye" transform="translate(478 716)">
+      <g class="opened" opacity="1" transform="scale(1 .88)">
+        <g transform="translate(-96 -132)">
+          <use href="#paint-white"/>
+          <g mask="url(#eye-mask)">
+            <g class="pupil" transform="translate(96 131) scale(1 1.136)">
+              <ellipse rx="50" ry="62" fill="url(#lume-iris)"/>
+              <ellipse cx="-15" cy="-22" rx="10" ry="9" fill="#fff5f2" opacity=".91"/>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g class="closed" opacity="0"><use href="#paint-wink" x="-116" y="-75"/></g>
+    </g><g class="eye" transform="translate(766 716)">
+      <g class="opened" opacity="1" transform="scale(0.97 .88)">
+        <g transform="translate(-96 -132)">
+          <use href="#paint-white"/>
+          <g mask="url(#eye-mask)">
+            <g class="pupil" transform="translate(96 131) scale(1 1.136)">
+              <ellipse rx="50" ry="62" fill="url(#lume-iris)"/>
+              <ellipse cx="-15" cy="-22" rx="10" ry="9" fill="#fff5f2" opacity=".91"/>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g class="closed" opacity="0"><use href="#paint-wink" x="-116" y="-75"/></g>
+    </g>
+      <g class="mouth-pose" transform="translate(643 864)">
+        <g class="smile" transform="scale(.8 .73)"><use href="#paint-mouth" x="-117" y="-66"/></g>
+        <ellipse class="round" cx="1" cy="3" rx="25" ry="31" fill="url(#lip)" opacity="0"/>
+      </g>
+    </g>
+  </g>
+</svg>

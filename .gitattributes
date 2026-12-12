@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.gif binary
+/estudio.html linguist-generated=true
+/galeria.html linguist-generated=true
+/contexto.html linguist-generated=true
+/dist/lume.html linguist-generated=true
+/motor-mascotes.js linguist-generated=true
+/exemplos/*-animado.svg linguist-generated=true

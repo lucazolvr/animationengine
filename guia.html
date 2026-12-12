@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Como animar o Lume</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#fffbfd;color:#352135;font:17px/1.6 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:48px 22px 72px}h1{font:600 clamp(34px,6vw,52px)/1.04 Georgia,serif;margin:.3em 0}h2{margin:1.7em 0 .4em;font-size:23px}p,li{margin:.5em 0}pre{background:#321f34;color:#fff2f7;padding:16px;border-radius:12px;overflow:auto}code{font-size:.92em}a{color:#833367}td,th{padding:8px;text-align:left;border-bottom:1px solid #eddce7}table{width:100%;border-collapse:collapse}img{width:110px;float:right}footer{margin-top:2em;font-size:.85em}</style>
+<main><p><a href="estudio.html">Abrir o estúdio de animação</a></p><p><a href="contexto.html">Comparar três mascotes e criar um roteiro de animação</a></p><img src="referencia.png" alt="Lume com os dois olhos abertos"><h1>Como animar o Lume</h1>
+<p>Parta de uma ilustração aprovada, separe as peças que se movem e monte um único HTML. O arquivo <code>dist/lume.html</code> do pacote já funciona offline. Abra-o no navegador para experimentar antes de editar.</p>
+<h2>Reproduzir a versão aprovada</h2>
+<p>Extraia o ZIP, abra um terminal na pasta que contém <code>build.py</code> e execute com Python 3. O script usa a biblioteca padrão e grava o HTML em <code>dist/</code>. No Windows, você também pode usar <code>py</code> no lugar de <code>python</code>.</p>
+<pre>python build.py</pre>
+<table><tr><th>Para alterar</th><th>Edite</th></tr><tr><td>Vidro, branco do olho, pálpebra fechada ou sorriso</td><td><code>src/art/*.webp</code></td></tr><tr><td>Posição das peças, pupila, brilho e máscara</td><td><code>src/mascote.svg</code></td></tr><tr><td>Expressões, gestos e tempo das animações</td><td><code>src/movimento.js</code></td></tr><tr><td>Controles, apresentação e modo transparente</td><td><code>src/pagina.html</code></td></tr></table>
+<h2>1. Preparar a arte</h2>
+<p>Escolha uma pose frontal e aprove primeiro a silhueta, as proporções e a direção da luz. No Lume, o vidro, os reflexos e a tampa formam uma única peça. A tampa acompanha o corpo durante o salto. A imagem acima registra a pose final de <strong>Pronto</strong>.</p>
+<p>Para outro personagem, abra a arte em um editor com camadas. Recorte o corpo pelo contorno, remova o fundo e reconstrua a superfície que estava coberta pelo rosto. Exporte o corpo limpo, o branco de um olho, a pálpebra fechada e o sorriso como quatro WebPs com canal alfa. Tire a pupila do branco do olho para que ela possa se mover. Guarde as posições dos recortes no desenho original. Confira os contornos sobre branco e sobre preto.</p>
+<h2>2. Montar o rosto</h2>
+<p>O SVG do Lume usa um quadro de 1254 × 1254 unidades. O corpo começa em (220, 110), os olhos abertos ficam centrados em (478, 716) e (766, 716), e a boca em (643, 864). As imagens ficam em <code>defs</code> e as instâncias usam <code>use</code>. A pupila é uma elipse com um ponto de luz. A máscara do olho recorta a pupila enquanto a pálpebra fecha.</p>
+<p>Para outra silhueta, atualize as dimensões das imagens no SVG e os pivôs correspondentes em <code>draw()</code>. Ajuste a origem do salto junto à base do corpo. Para conferir o registro, alterne entre dois olhos abertos, um fechado e os dois fechados. O rosto deve permanecer assentado no vidro nas três poses.</p>
+<h2>3. Definir estados e gestos</h2>
+<p>Em <code>poses</code>, cada estado herda os valores de <code>neutral</code>. <code>left</code> e <code>right</code> controlam a abertura dos olhos, <code>gazeX/Y</code> deslocam o olhar, e <code>mouthW/H</code> ajustam o sorriso. No Lume aprovado, <code>idle</code> é <strong>Pronto</strong>, com os dois olhos abertos, e <code>waiting</code> é <strong>Aguardando</strong>, com a piscadinha. Os outros estados são Pensando, Trabalhando, Ops!, Concluído, Curioso, Surpreso e Carinho.</p>
+<p>Para experimentar, altere apenas <code>gazeY</code> em <code>thinking</code>, gere o HTML e selecione Pensando. Para criar uma expressão, acrescente uma pose, uma legenda em <code>captions</code> e um botão com o mesmo identificador em <code>data-bot-state</code>. Ao mudar a pose inicial, atualize também os atributos iniciais do SVG para que o primeiro quadro já mostre a expressão certa.</p>
+<p>O toque simples provoca um salto, dois toques próximos provocam uma piscada e segurar por 480 ms ativa o carinho. A reação temporária retorna ao estado selecionado. A interpolação em <code>draw()</code> suaviza as trocas. As duas pupilas seguem o mesmo alvo dentro de uma elipse limitada para manter a direção do olhar.</p>
+<h2>4. Ajustar o peso do movimento</h2>
+<p>Em <code>hopPose()</code>, o frasco comprime durante os primeiros 100 ms, sobe e volta até 445 ms, absorve o impacto até 535 ms e dá um segundo salto com 18% da altura. Aos 795 ms, termina de assentar. Ajuste primeiro a altura em <code>jump()</code> ou em quem o chama e depois as durações em <code>hopPose()</code>. Confira a aterrissagem em velocidade normal. A preferência de movimento reduzido mantém a resposta de expressão ao toque.</p>
+<h2>5. Integrar e testar</h2>
+<p>Copie o HTML gerado para a aplicação. O fragmento <code>#mascote</code> exibe só o personagem com fundo transparente. Exemplo de inclusão no painel:</p>
+<pre>&lt;iframe src="./lume.html#mascote"
+  title="Mascote interativo Lume" width="160" height="160"
+  style="border:0;background:transparent"&gt;&lt;/iframe&gt;</pre>
+<p>No próprio documento do mascote, <code>document.querySelector('#lume-demo').lume.setState('thinking')</code> ativa Pensando. Use <code>setState('idle')</code> para voltar a Pronto.</p>
+<p>Para rodar a verificação automatizada, instale as dependências de teste e o Chromium do Playwright. Para usar um Chromium já instalado, defina a variável <code>CHROMIUM</code> com o caminho do executável.</p>
+<pre>python -m pip install playwright pillow
+python -m playwright install chromium
+python build.py
+python testar.py</pre>
+<p>O teste percorre os nove estados, verifica os olhos nas duas poses principais, mede a transparência e aciona o mascote pelo teclado. Antes de aprovar uma nova arte, confira também o olhar com o ponteiro nos quatro cantos, o toque duplo e o carinho no celular, o salto com movimento reduzido e a leitura do rosto no botão pequeno do chat.</p>
+<footer>Estúdio de mascotes · Guia do Lume</footer></main></html>

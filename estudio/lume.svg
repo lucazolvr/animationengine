@@ -1,0 +1,30 @@
+<svg viewBox="0 0 640 430" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="nailPolish" x2=".7" y2="1"><stop stop-color="#ff84ac"/><stop offset="1" stop-color="#d31b70"/></linearGradient>
+  <clipPath id="sampleCut"><rect x="-43" y="-58" width="86" height="118" rx="38"/></clipPath>
+</defs>
+<g id="animal">
+<g transform="translate(133 20) scale(.296)">
+{{lume}}
+</g>
+</g>
+<g id="book" opacity="0">
+ <rect x="-68" y="-80" width="136" height="160" rx="19" fill="#bb749f"/>
+ <rect x="-68" y="-85" width="136" height="160" rx="19" fill="white"/>
+ <path d="M-68 -48V-67Q-68 -85 -49 -85H49Q68 -85 68 -66V-48" fill="#cd4683"/>
+ <path d="M-36 -93V-72M36 -93V-72" stroke="#4e2647" stroke-width="10" stroke-linecap="round"/>
+ <path d="M-44 -19H44M-44 10H44M-44 39H44" stroke="#f3dceb" stroke-width="13" stroke-linecap="round"/>
+ <rect id="slot" x="-50" y="-26" width="100" height="14" rx="7" fill="#b16adc"/>
+ <path id="paintCheck" d="M-41 12L-10 44L45 -25" fill="none" stroke="#da2474" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>
+ <path id="cross" d="M-38 -18L38 48M38 -18L-38 48" fill="none" stroke="#e05246" stroke-width="14" stroke-linecap="round" pathLength="1"/>
+</g>
+<g id="sample" opacity="0">
+ <rect x="-10" y="5" width="20" height="108" rx="8" fill="#cf99ae"/>
+ <rect x="-47" y="-62" width="94" height="126" rx="40" fill="#fff7e7"/>
+ <g clip-path="url(#sampleCut)" stroke="url(#nailPolish)" fill="none" stroke-width="35" stroke-linecap="round">
+  <path id="stroke" d="M-26 -59V62" pathLength="1"/><path id="stroke2" d="M0 62V-59" pathLength="1"/><path id="stroke3" d="M26 -59V62" pathLength="1"/>
+ </g>
+ <path d="M-31 0V-24Q-30 -41 -18 -44" fill="none" stroke="white" opacity=".6" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g id="brush" opacity="0"><rect x="-5" y="-64" width="10" height="55" rx="3" fill="#673453"/><rect x="-18" y="-114" width="36" height="61" rx="9" fill="#452141"/><path d="M-6 -23H6L17 0Q0 8 -17 0Z" fill="#db2367"/></g>
+</svg>

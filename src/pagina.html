@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Lume · Mascote interativo</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin:0; padding:24px 0; background:light-dark(#f7f4f2,#171417); }
+main { max-width:760px; margin:0 auto; }
+.cursor-interaction { cursor:pointer; }
+.viz-dotted-background { background-image:radial-gradient(light-dark(#d4c7ce66,#67505d55) .7px,transparent .7px); background-size:14px 14px; }
+@media(max-width:430px) { body {padding:10px 0;} }
+</style>
+</head>
+<body><main id="mascote">
+<div id="lume-demo" class="viz-dotted-background" lang="pt-BR">
+  <style>
+    #lume-demo { --lume-paper: light-dark(#fffaf8, #211d20); --lume-ink: light-dark(#35252f, #f6ebf1); --lume-muted: light-dark(#806c78, #c7b1be); --lume-line: light-dark(#eadfe5, #44323f); --lume-soft: light-dark(#f5ecef, #30242c); --lume-control: light-dark(#fffdfc, #2a2027); --lume-active: light-dark(#5b3049, #e8c1d8); --lume-on-active: light-dark(#fff9fc, #362132); --lume-glow: light-dark(rgba(225,153,183,.22), rgba(184,86,136,.16)); color: var(--lume-ink); font: 400 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; width: 100%; padding: 12px 0; box-sizing: border-box; }
+    #lume-demo *, #lume-demo *::before, #lume-demo *::after { box-sizing: border-box; }
+    #lume-demo[data-appearance="light"] { color-scheme: light; }
+    #lume-demo[data-appearance="dark"] { color-scheme: dark; }
+    #lume-demo .ld-panel { width: min(100%, 680px); margin: 0 auto; background: var(--lume-paper); border: 1px solid var(--lume-line); border-radius: 26px; overflow: hidden; box-shadow: 0 12px 44px -28px rgba(55,23,41,.25); }
+    #lume-demo button, #lume-demo input { font: inherit; }
+    #lume-demo button { -webkit-tap-highlight-color: transparent; }
+    #lume-demo button:focus-visible, #lume-demo input:focus-visible { outline: 3px solid #b56797; outline-offset: 4px; }
+    #lume-demo .ld-header { display: flex; align-items: center; gap: 12px; padding: 20px 24px 14px; }
+    #lume-demo .ld-wordmark { font: 500 29px/1.1 Georgia,"Times New Roman",serif; letter-spacing: -1.6px; margin: 0; }
+    #lume-demo .ld-subtitle { font-size: 12px; color: var(--lume-muted); border-left: 1px solid var(--lume-line); padding-left: 12px; }
+    #lume-demo .ld-stage { position: relative; min-height: 346px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; isolation: isolate; }
+    #lume-demo .ld-aura { position: absolute; width: 340px; height: 300px; max-width: 98%; top: 0; left: 50%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, var(--lume-glow) 0, transparent 68%); pointer-events: none; z-index: -1; }
+    #lume-demo .ld-hero { width: 242px; height: 282px; display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: transparent; color: inherit; border-radius: 60px; touch-action: pan-y; }
+    #lume-demo .ld-hero:active { background: transparent; }
+    #lume-demo .ld-hero:focus-visible { outline-offset: -18px; }
+    #lume-demo .ld-avatar { display: block; width: 100%; height: 100%; overflow: visible; }
+    #lume-demo #lume-reflection { transition: opacity 140ms linear; }
+    #lume-demo .ld-status { margin: 0 16px; text-align: center; font-size: 15px; font-weight: 500; }
+    #lume-demo .ld-thoughts { position: absolute; top: 62px; left: calc(50% + 84px); display: flex; align-items: center; gap: 4px; height: 27px; opacity: 0; transform: translateY(5px); transition: opacity 220ms,transform 220ms; pointer-events: none; }
+    #lume-demo[data-state="thinking"] .ld-thoughts, #lume-demo[data-state="working"] .ld-thoughts { opacity: 1; transform: none; }
+    #lume-demo .ld-thoughts span { width: 5px; height: 5px; border-radius: 50%; background: var(--lume-active); animation: lume-dot 1.3s ease-in-out infinite; }
+    #lume-demo .ld-thoughts span:nth-child(2) { animation-delay: .16s; }
+    #lume-demo .ld-thoughts span:nth-child(3) { animation-delay: .32s; }
+    @keyframes lume-dot { 0%,70%,100% { opacity: .35; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-4px); } }
+    #lume-demo .ld-mini-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 13px 16px 18px; }
+    #lume-demo .ld-mini-label { color: var(--lume-muted); font-size: 12px; }
+    #lume-demo .ld-launcher { display: inline-flex; align-items: center; gap: 5px; background: #30242d; color: #fff6fb; border: 1px solid rgba(255,255,255,.08); border-radius: 50px; padding: 4px 14px 4px 6px; min-height: 44px; box-shadow: 0 6px 12px -8px rgba(42,14,30,.5); }
+    #lume-demo .ld-mini-avatar { display: block; width: 34px; height: 34px; flex: 0 0 34px; }
+    #lume-demo .ld-mini-avatar .ld-avatar { width: 34px; height: 34px; }
+    #lume-demo .ld-launcher-text { font-size: 12px; font-weight: 500; }
+    #lume-demo .ld-controls { padding: 18px 22px 22px; border-top: 1px solid var(--lume-line); }
+    #lume-demo .ld-control-label { margin: 0 0 10px; font-size: 12px; color: var(--lume-muted); }
+    #lume-demo .ld-state-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+    #lume-demo .ld-state-button { min-height: 38px; padding: 8px 11px; border-radius: 11px; border: 1px solid var(--lume-line); background: var(--lume-control); color: var(--lume-ink); font-size: 12px; line-height: 1.35; transition: background 160ms,color 160ms,border-color 160ms; flex: 1 1 auto; }
+    #lume-demo .ld-state-button:hover { background: var(--lume-soft); }
+    #lume-demo .ld-state-button[aria-pressed="true"] { background: var(--lume-active); border-color: var(--lume-active); color: var(--lume-on-active); }
+    #lume-demo .ld-settings { display: grid; grid-template-columns: minmax(160px,1fr) auto; gap: 28px; align-items: end; margin-top: 20px; }
+    #lume-demo .ld-gloss-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; gap: 10px; }
+    #lume-demo .ld-gloss-label { color: var(--lume-muted); font-size: 12px; }
+    #lume-demo .ld-value { color: var(--lume-ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+    #lume-demo .ld-range { display: block; width: 100%; height: 28px; accent-color: #aa628a; margin: 0; }
+    #lume-demo .ld-theme-controls { display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--lume-soft); }
+    #lume-demo .ld-theme-button { border: 0; background: transparent; color: var(--lume-muted); border-radius: 8px; padding: 8px 12px; min-height: 36px; font-size: 12px; }
+    #lume-demo .ld-theme-button[aria-pressed="true"] { color: var(--lume-ink); background: var(--lume-control); box-shadow: 0 1px 4px rgba(36,14,27,.07); }
+    #lume-demo[data-state="blocked"] .ld-cheeks { filter: blur(1.6px); }
+    #lume-demo .ld-particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    #lume-demo .ld-particle { position: absolute; width: 5px; height: 5px; border-radius: 50%; left: 50%; top: 48%; background: #d38cad; opacity: 0; animation: lume-celebrate 900ms cubic-bezier(.15,.7,.3,1) forwards; }
+    #lume-demo .ld-heart { width: auto; height: auto; border-radius: 0; background: transparent; color: #b75282; font: 17px/1 Georgia,serif; }
+    #lume-demo .ld-gesture { margin: 6px 20px 0; color: var(--lume-muted); text-align: center; font-size: 12px; }
+    #lume-demo .ld-hero { user-select: none; -webkit-touch-callout: none; }
+    #lume-demo .ld-download { color: var(--lume-active); margin-left: auto; font-size: 12px; text-underline-offset: 3px; }
+    #lume-demo .ld-download:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    @keyframes lume-celebrate { 0% { opacity: 0; transform: translate(0,0) scale(.2); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--particle-x),var(--particle-y)) scale(.6); } }
+    @media (max-width: 480px) {
+      #lume-demo { padding: 6px 0; }
+      #lume-demo .ld-panel { border-radius: 20px; }
+      #lume-demo .ld-header { padding: 18px 18px 8px; }
+      #lume-demo .ld-stage { min-height: 320px; }
+      #lume-demo .ld-hero { width: 218px; height: 254px; }
+      #lume-demo .ld-controls { padding: 16px; }
+      #lume-demo .ld-state-button { flex-basis: calc(33.333% - 6px); padding-inline: 6px; min-height: 44px; }
+      #lume-demo .ld-settings { gap: 18px; grid-template-columns: minmax(115px,1fr) auto; }
+      #lume-demo .ld-theme-button { padding-inline: 9px; min-height: 40px; }
+      #lume-demo .ld-subtitle { font-size: 11px; }
+    }
+    #lume-demo .ld-hero { width: min(300px, 72vw); height: auto; aspect-ratio: 1; border-radius: 18px; }
+    #lume-demo .ld-avatar { overflow: visible; }
+    #lume-demo .ld-aura { display: none; }
+    #lume-demo .ld-hero:focus-visible { outline-offset: 4px; }
+    #lume-demo .ld-stage { padding: 18px 0 8px; }
+    #lume-demo .ld-status { margin-top: 16px; }
+    #lume-demo .ld-thoughts { top: 38px; left: calc(50% + min(23vw, 95px)); }
+    #lume-demo .ld-thoughts span { background: var(--lume-active); }
+    #lume-demo .ld-launcher { gap: 9px; }
+    #lume-demo .ld-gesture { max-width: 38ch; text-wrap: balance; }
+    #lume-demo .ld-glass, #lume-demo .glass { transition: filter .14s linear; }
+
+    html:has(#mascote:target), body:has(#mascote:target) { margin: 0; padding: 0; background: transparent; }
+    #mascote:target { margin: 0; max-width: none; }
+    #mascote:target #lume-demo, #mascote:target #lume-demo .ld-panel,
+    #mascote:target #lume-demo .ld-stage { width: 100%; margin: 0; padding: 0; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+    #mascote:target #lume-demo .ld-stage { height: 100vh; height: 100dvh; }
+    #mascote:target #lume-demo .ld-hero { width: min(100vw,100vh,460px); width: min(100vw,100dvh,460px); }
+    #mascote:target .ld-header, #mascote:target .ld-controls, #mascote:target .ld-mini-row,
+    #mascote:target .ld-thoughts, #mascote:target .ld-gesture { display: none !important; }
+    #mascote:target #lume-demo .ld-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    @media (prefers-reduced-motion: reduce) {
+      #lume-demo *, #lume-demo *::before, #lume-demo *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+
+  <section class="ld-panel" aria-label="Prévia interativa do mascote Lume">
+    <header class="ld-header">
+      <h2 class="ld-wordmark">lume.</h2>
+      <span class="ld-subtitle">Assistente do Studio Vick</span>
+      <a class="ld-download" href="./" download="lume-interativo.html">Baixar HTML</a>
+    </header>
+
+    <div class="ld-stage">
+      <div class="ld-aura" aria-hidden="true"></div>
+      <button class="ld-hero cursor-interaction" type="button" aria-label="Brincar com o Lume" aria-describedby="lume-gestos">
+        {{mascote.svg}}
+
+      </button>
+      <div class="ld-thoughts" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ld-particles" aria-hidden="true"></div>
+      <p class="ld-status" role="status" aria-live="polite">Oi! Estou por aqui.</p>
+      <p class="ld-gesture" id="lume-gestos">Toque para pular, toque duas vezes para piscar ou segure para fazer carinho.</p>
+    </div>
+
+    <div class="ld-mini-row">
+      <span class="ld-mini-label">No botão do chat</span>
+      <button class="ld-launcher cursor-interaction" type="button" aria-label="Testar a reação do Lume no botão do chat">
+        <span class="ld-mini-avatar" aria-hidden="true"></span>
+        <span class="ld-launcher-text">Assistente</span>
+      </button>
+    </div>
+
+    <div class="ld-controls">
+      <p class="ld-control-label" id="lume-state-label">Expressões</p>
+      <div class="ld-state-buttons" role="group" aria-labelledby="lume-state-label">
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="idle" aria-pressed="true">Pronto</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="thinking" aria-pressed="false">Pensando</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="working" aria-pressed="false">Trabalhando</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="waiting" aria-pressed="false">Aguardando</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="blocked" aria-pressed="false">Ops!</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="done" aria-pressed="false">Concluído</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="curious" aria-pressed="false">Curioso</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="surprised" aria-pressed="false">Surpreso</button>
+        <button type="button" class="ld-state-button cursor-interaction" data-bot-state="affectionate" aria-pressed="false">Carinho</button>
+      </div>
+      <div class="ld-settings">
+        <div class="ld-gloss">
+          <div class="ld-gloss-top">
+            <label class="ld-gloss-label" for="lume-gloss">Intensidade do reflexo</label>
+            <output class="ld-value" for="lume-gloss" id="lume-gloss-value">70%</output>
+          </div>
+          <input class="ld-range" id="lume-gloss" type="range" min="0" max="100" value="70" aria-valuetext="70 por cento" />
+        </div>
+        <div class="ld-theme-controls" role="group" aria-label="Fundo da prévia">
+          <button type="button" class="ld-theme-button cursor-interaction" data-appearance-choice="light" aria-pressed="true">Claro</button>
+          <button type="button" class="ld-theme-button cursor-interaction" data-appearance-choice="dark" aria-pressed="false">Escuro</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>{{movimento.js}}</script>
+</div>
+
+</main></body></html>

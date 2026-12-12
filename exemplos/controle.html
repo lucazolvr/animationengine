@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório de movimento · Estúdio de mascotes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7fb;color:#272336;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1180px,94%);margin:auto}header,nav,section,footer,.card>div:last-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:23px 0;border-bottom:1px solid #e3e1ea}
+a{color:#5e3ace;text-decoration:none;font-weight:600;font-size:15px}
+header b{display:flex;gap:10px;align-items:center;font-size:19px;letter-spacing:-.7px}
+header svg{width:34px}
+h1{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.055em;margin:32px 0 10px}
+p{color:#605e74;margin:0}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0 16px;align-items:stretch}
+.card{border:1px solid #e6e2ed;border-radius:22px;overflow:hidden;background:#fff}
+.card>div:first-child{padding:15px 0 10px}
+.card:nth-child(1)>div:first-child{background:radial-gradient(ellipse at center,#fffaf9,#f3ddf0)}
+.card:nth-child(2)>div:first-child{background:radial-gradient(ellipse at center,#fff9ea,#ffebc8)}
+.card:nth-child(3)>div:first-child{background:radial-gradient(ellipse at center,#f7fffa,#d7f1e8)}
+h2{font-size:20px;letter-spacing:-.6px;margin:0 18px}
+.avatar{width:100%;aspect-ratio:640/430}
+output{display:block;font-size:14px;font-weight:560;text-align:center;min-height:26px}
+.card>div:last-child{padding:15px;gap:6px;justify-content:center}
+nav{background:white;border:1px solid #e6e2ed;border-radius:20px;padding:20px;gap:18px 30px}
+label{font-size:14px;font-weight:600;display:flex;gap:10px;align-items:center}
+button,select{font:inherit;font-size:14px;font-weight:550;min-height:39px;border-radius:11px;color:inherit;background:#fff;border:1px solid #dedbe7;cursor:pointer;padding:8px 12px}
+select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='8' viewBox='0 0 13 8'%3E%3Cpath d='m1 1 5.5 5 5.5-5' fill='none' stroke='%23656077' stroke-linecap='round' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+button:hover,select:hover{color:#5231bb;border-color:#9583de}
+nav div{display:flex;gap:7px;flex-wrap:wrap}
+nav button{background:#f1edff;color:#5334bc;border-color:#ebe7f6}button.primary{background:#6243d9;color:#fff;border-color:#6243d9}
+.card button:first-child{background:#f7f6fb}footer{font-size:14px;color:#605e74;border:none;align-items:flex-start}
+@media(max-width:870px){section{gap:8px}.card>div:last-child{padding:8px}.card button{padding:5px 8px}nav{gap:12px}}
+@media(max-width:680px){
+ header{padding:15px 0}header b{font-size:16px;gap:6px}header a{font-size:14px}h1{margin-top:22px}
+ section{grid-template-columns:1fr;margin-top:17px}
+ .card{display:grid;grid-template-columns:1fr 42%;border-radius:16px}
+ .card>div:first-child{padding:7px 0 4px}h2{font-size:17px;margin:0 12px}
+ .card>div:last-child{display:grid;grid-template-columns:1fr;align-content:center}
+ .card button{font-size:13px;min-height:36px}
+ output{font-size:12px;min-height:21px}nav{position:relative;box-shadow:0 5px 20px #3d334912;padding:10px;gap:8px}
+ nav label{width:100%;justify-content:space-between}nav select{width:61%}nav div{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr}
+ nav button{padding:5px;font-size:13px}nav label{width:calc(50% - 4px);flex-direction:column;gap:3px;align-items:flex-start}nav select{width:100%}
+}
+@media(max-width:680px){
+ header{padding:10px 0}main{width:95%}h1{font-size:26px;margin:13px 0 5px}p{font-size:14px}
+ .card{grid-template-columns:minmax(0,1fr) minmax(125px,42%)}
+ .avatar{max-width:225px;margin:auto}
+ .card>div:first-child{padding:5px 0 1px}h2{font-size:15px}section{gap:6px;margin:11px 0}
+ .card>div:last-child{padding:6px;gap:4px}.card button{min-height:34px}
+ nav{gap:7px;padding:9px}nav label{font-size:13px}nav select{min-height:33px;padding:6px 8px}
+ footer{padding:12px 0}
+}
+@media(prefers-reduced-motion:reduce){nav div{display:none}}
+</style>
+<main>
+<header><b><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#6446df"/><path d="M9 25V15M15 29V11" stroke="#c6bcff" stroke-width="3" stroke-linecap="round"/><path d="M20 12Q20 9 23 11L34 18Q36 20 34 22L23 29Q20 31 20 28" fill="white"/></svg>Estúdio de mascotes</b><a href="../estudio.html">Abrir editor</a></header>
+<h1>Um motor, três mascotes.</h1>
+<p>Teste uma ação em cada personagem. Durante o movimento, troque a expressão ou dispare um salto em grupo.</p>
+<section id="cards" aria-label="Personagens"></section>
+<nav aria-label="Controles dos três mascotes">
+<label>Expressão<select id="mood"></select></label>
+<label>Olhar<select id="look"></select></label>
+<div><button class="primary" id="jump">Saltar juntos</button><button id="hearts">Corações</button><button id="confetti">Confetes</button></div>
+</nav>
+<footer><span>Eventos simulados. Cada mascote tem sua própria instância do motor.</span><a href="../estudio.html#lume">Editar o Lume</a></footer>
+</main>
+<script src="../motor-mascotes.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const exemplos=[
+ ['lume',['Ver agenda','Confirmar','Conflito'],['Consultando a agenda…','Reserva confirmada','Horário ocupado']],
+ ['pipa',['Selar','Entregar','Devolver'],['Carta selada','Carta entregue','Carta devolvida']],
+ ['pingo',['Regar','Florescer','Sem água'],['Recebendo água','Hora de florescer','Preciso de água']]
+];
+const elenco=exemplos.map(([nome,labels,respostas])=>{
+ const projeto=MotorMascotes.criar(nome);
+ const card=document.createElement('article');card.className='card';
+ card.innerHTML='<div><h2></h2><div class="avatar"></div><output aria-live="polite"></output></div><div></div>';
+ card.querySelector('h2').textContent=projeto.name;
+ $('cards').append(card);
+ const alvo=card.querySelector('.avatar'),personagem=MotorMascotes.montar(alvo,projeto);
+ const status=card.querySelector('output');status.textContent=projeto.role.split(' ·')[0];
+ alvo.addEventListener('click',()=>status.textContent=respostas[projeto.tap]);
+ personagem.eventos().forEach((nome,i)=>{
+   const btn=document.createElement('button');btn.textContent=labels[i];
+   btn.onclick=()=>{personagem.evento(nome);status.textContent=respostas[i]};
+   card.lastElementChild.append(btn);
+ });
+ return personagem;
+});
+for(const [id,command] of [['mood','humor'],['look','olhar']]){
+ for(const [valor,rotulo] of Object.entries(elenco[0].opcoes()[command]))$(id).add(new Option(rotulo,valor));
+ $(id).onchange=()=>elenco.forEach(p=>p[command]($(id).value));
+}
+$('jump').onclick=()=>elenco.forEach(p=>p.corpo('jump',{height:36,air:22}));
+for(const tipo of ['confetti','hearts'])$(tipo).onclick=()=>elenco.forEach(p=>p.efeito(tipo));
+</script></html>

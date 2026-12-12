@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Agenda do Lume</title>
+<div id="lume" style="max-width:420px;aspect-ratio:640/430"></div>
+<div id="acoes"></div>
+<p id="estado" role="status"></p>
+<script src="../motor-mascotes.js"></script>
+<script>
+  const lume = MotorMascotes.montar(document.getElementById('lume'), 'lume')
+  for (const nome of lume.eventos()) {
+    const botao = document.createElement('button')
+    botao.textContent = nome
+    botao.onclick = () => {
+      lume.evento(nome)
+      document.getElementById('estado').textContent = nome
+    }
+    document.getElementById('acoes').append(botao)
+  }
+</script>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio de mascotes · Animação</title>
+<style>{{css}}</style>
+</head>
+<body>
+<svg aria-hidden="true" class="sprites" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5V19M17 5V19"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1.3 7M4 4v6h6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 17V6Q3 4 5 4H10L13 7H19Q21 7 21 9V10H6L3 19H19L22 10"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M4 15v4q0 2 2 2h12q2 0 2-2v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l4-1L21 6l-3-3L5 16Z M14 7l3 3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9Q3 6 6 6H20L17 3M20 6l-3 3M21 13v2q0 3-3 3H4l3 3M4 18l3-3"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2Q12 12 12 13v.5M12 17h.01"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></symbol>
+</svg>
+<template id="foxArt">{{fox}}</template>
+<template id="lumeArt">{{lume}}</template>
+<header class="top"><div class="wrap bar">
+<h1><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="0" y="0" width="40" height="40" rx="13" fill="#6446df"/><path d="M9 25V15M15 29V11" stroke="#c6bcff" stroke-width="3" stroke-linecap="round"/><path d="M20 12Q20 9 23 11L34 18Q36 20 34 22L23 29Q20 31 20 28" fill="white"/></svg>Estúdio de mascotes</h1>
+<nav><button id="help" title="Como usar" aria-label="Como usar" data-i="help"></button><button id="open" data-i="folder">Abrir<span> projeto</span></button><button class="primary" id="export" data-i="out">Exportar</button></nav>
+</div></header>
+<main class="wrap">
+<div class="workspace">
+<section class="preview" aria-label="Prévia do mascote">
+<div class="canvasbar"><label class="selector"><select id="actor" aria-label="Mascote"></select></label>
+<button id="import" data-i="plus">Importar mascote</button><button id="full" data-i="full" aria-label="Ampliar prévia" title="Ampliar prévia"></button></div>
+<div id="stage" tabindex="0" role="button" aria-label="Interagir com o mascote"></div>
+<div class="caption"><span id="current" aria-live="polite">Pronto</span><span id="hint">Mova o cursor ou toque no mascote</span></div>
+<div class="eventbar"><span>Testar eventos</span><div id="events"></div><button id="configure" data-i="edit" title="Configurar interações" aria-label="Configurar interações"></button></div>
+</section>
+<aside>
+<div class="sectiontitle"><h2>Movimentos</h2><button id="new" data-i="plus">Criar gesto</button></div>
+<div id="description"></div>
+<div id="controls"></div>
+<div class="addbar"><button id="add" class="primary" data-i="plus">Adicionar à sequência</button></div>
+</aside>
+</div>
+<section class="timeline">
+<div class="sectiontitle"><div class="row"><h2>Sequência</h2><span id="length"></span></div><div class="row"><button id="reset" data-i="replay" title="Voltar ao início" aria-label="Voltar ao início"></button><button id="play" class="primary" data-i="play">Reproduzir</button><select id="speed" aria-label="Velocidade"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select><button id="loop" aria-pressed="false" data-i="loop" title="Repetir sequência" aria-label="Repetir sequência"></button></div></div>
+<div id="clips"></div>
+<div class="scrub"><button id="oneBack" title="Voltar um quadro" aria-label="Voltar um quadro">−1</button><output id="time">0,0 s</output><input type="range" min="0" max="100" value="0" id="seek" step=".001" aria-label="Posição na sequência"><output id="total"></output><button id="oneNext" title="Avançar um quadro" aria-label="Avançar um quadro">+1</button></div>
+</section>
+<div class="foot"><span>Selecione uma cena para ajustar a duração ou a ordem.</span><a href="galeria.html" target="_blank" rel="noopener">Galeria de mascotes</a><a href="exemplos/controle.html" target="_blank" rel="noopener">Testar os três juntos</a><a href="contexto.html#ficha" target="_blank" rel="noopener">Planejar uma cena</a></div>
+</main>
+<dialog id="modal"><div class="sectiontitle"><h2 id="title"></h2><button data-i="close" aria-label="Fechar" id="close"></button></div><div id="dialogContent"></div></dialog>
+<div id="notice" role="status"></div>
+<input type="file" id="loadProject" accept=".json" hidden>
+<script type="application/json" id="pingo">{{pingo}}</script>
+<script id="motor">{{motor}}</script>
+<script>{{editor}}</script>
+</body></html>

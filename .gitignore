@@ -1,0 +1,18 @@
+# Python e ambiente de teste
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.qa/
+test-results/
+playwright-report/
+
+# Arquivos locais
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+*.pem
+*.key

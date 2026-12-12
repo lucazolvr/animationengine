@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Movimento em contexto · Estúdio de mascotes</title>
+<style>
+{{estilo}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="contexto.html"><i aria-hidden="true">✳</i> Estúdio de mascotes</a><nav><a href="guia.html">Guia do Lume</a><a class="download" href="#ficha">Criar roteiro</a></nav></div></header>
+<main class="wrap">
+<h1>Como cada mascote <em>reage?</em></h1>
+<p class="lead">Escolha uma situação e compare o gesto de cada personagem. <a href="estudio.html">Abrir o editor de animação</a></p>
+<section aria-label="Exemplos de movimento">
+<div class="toolbar"><div class="modes" role="group" aria-label="Situação"><button data-mode="pending">Em andamento</button><button data-mode="success" aria-pressed="true">Sucesso</button><button data-mode="issue">Imprevisto</button></div>
+<button id="replay"><span aria-hidden="true">↻</span> Repetir</button></div>
+<div class="examples" aria-live="polite">
+<article id="lume">
+<div class="stage">
+<div class="calendar"><b></b><b></b><div class="line"></div><div class="line"></div>
+<svg viewBox="0 0 80 74" aria-hidden="true"><path class="tick" d="M13 39 Q22 44 31 57 Q48 30 68 14" pathLength="1" fill="none" stroke="#ce236b" stroke-width="10" stroke-linecap="round"/></svg></div>
+<div class="polish">{{lume}}</div></div>
+</article>
+<article id="pingo">
+<div class="stage">
+<svg class="art" viewBox="0 0 340 244" aria-hidden="true">
+<defs>
+<linearGradient id="leaf" x2=".85" y2="1"><stop stop-color="#a8db4c"/><stop offset=".5" stop-color="#54b94c"/><stop offset="1" stop-color="#076848"/></linearGradient>
+<linearGradient id="pot"><stop stop-color="#da613e"/><stop offset=".24" stop-color="#ffa572"/><stop offset=".6" stop-color="#fa8354"/><stop offset="1" stop-color="#c14936"/></linearGradient>
+<linearGradient id="lipPot" x2="0" y2="1"><stop stop-color="#ffc499"/><stop offset="1" stop-color="#f67a4b"/></linearGradient>
+<g id="blade"><path d="M0 0Q-70 15 -79 -53 Q-10 -68 0 0" fill="url(#leaf)"/><path d="M0 0Q-30 -32 -62 -44" fill="none" stroke="#e9f699" opacity=".46" stroke-width="3"/></g>
+<path id="drop" d="M0 0Q-14 17 0 19Q14 17 0 0" fill="#32a7db"/>
+<ellipse id="petal" cx="0" cy="-13" rx="8" ry="14" fill="#fff7e3"/>
+</defs>
+<ellipse cx="170" cy="214" rx="71" ry="7" fill="#3c633c" opacity=".14"/>
+<g class="stem"><path d="M170 151 Q162 109 170 64" fill="none" stroke="#268748" stroke-width="8" stroke-linecap="round"/>
+<g transform="translate(168 124)"><g class="left-leaf"><use href="#blade"/></g></g>
+<g transform="translate(168 107) scale(-.87 .87)"><g class="right-leaf"><use href="#blade"/></g></g>
+<g transform="translate(170 67)"><g class="flower"><use href="#petal"/><use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(300)"/><circle r="11" fill="#ffb524"/><circle r="4" cx="-3" cy="-4" fill="#ffdc68"/></g></g></g>
+<g class="water"><use href="#drop" x="101" y="33"/><use href="#drop" x="123" y="15"/><use href="#drop" x="141" y="39"/></g>
+<path fill="url(#pot)" d="M112 149 H228 L217 202Q215 215 197 215H143Q125 215 123 202Z"/>
+<rect x="105" y="134" width="130" height="25" rx="9" fill="url(#lipPot)"/>
+<path d="M116 139H210" stroke="#ffdfc3" stroke-linecap="round" stroke-width="3"/>
+<g fill="#522a2c"><ellipse cx="148" cy="179" rx="5" ry="8"/><ellipse cx="192" cy="179" rx="5" ry="8"/></g>
+<path d="M161 189Q170 199 179 189" fill="none" stroke="#522a2c" stroke-width="4" stroke-linecap="round"/>
+</svg>
+</div></article>
+<article id="pipa"><div class="stage">{{pipa}}</div></article></div>
+<p class="hint">Clique em um personagem para repetir só a cena dele.</p>
+</section>
+<section id="ficha">
+<h2>Crie uma cena para o seu mascote</h2>
+<p>Descreva o que acontece no produto e como o personagem responde. Você pode partir de um exemplo e baixar o roteiro para a equipe.</p>
+<div class="actions"><label>Começar com <select id="source"><option value="new">Ficha em branco</option><option value="lume">Lume</option><option value="pingo">Pingo</option><option value="pipa">Pipa</option></select></label><button id="fill">Carregar ficha</button></div>
+<form id="editor">
+<div class="fields"></div><button class="download" type="submit">Baixar roteiro em Markdown</button>
+<small id="status" role="status"></small>
+</form>
+</section>
+<section id="guia">
+<h2>Da ideia à animação</h2>
+<p><strong>Escolha um evento observável.</strong> “O cliente tocou em reservar” inicia uma consulta. A confirmação só aparece quando a agenda responde. Se a operação falhar, o gesto deve ajudar a identificar a próxima ação.</p>
+<p><strong>Descubra o que o personagem pode fazer.</strong> Separe partes rígidas, flexíveis e luminosas. Marque onde cada uma gira ou se apoia. Experimente um gesto que outro mascote teria dificuldade de fazer. Um vaso fica no chão enquanto a planta se abre. A Pipa acompanha a carta até a caixa de correio.</p>
+<p><strong>Desenhe três quadros.</strong> Mostre o alvo, execute a ação e deixe o resultado legível. Escolha a duração pelo peso e pela distância. Reserve a repetição para processos em curso. Em tarefas longas, limite os ciclos e mantenha o texto de estado visível.</p>
+<p><strong>Interrompa no momento certo.</strong> Quando chegar uma resposta, cancele a busca. Se o usuário iniciar outra consulta, descarte o resultado anterior. Para movimento reduzido, mostre a pose final e a mensagem do produto.</p>
+<p><strong>Teste o significado.</strong> Em 40 e 240 pixels, pergunte a quem assiste o que acabou de acontecer. Confira se o objeto continua reconhecível, se as partes se encaixam e se a mensagem funciona mesmo com as animações desligadas.</p>
+</section>
+<footer><a href="guia.html">Consultar a implementação do Lume</a></footer>
+</main>
+<script>
+{{cenas}}
+{{controle}}
+</script>
+</body></html>
