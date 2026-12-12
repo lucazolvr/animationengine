@@ -4,7 +4,23 @@ async function exportSVG(){
   const seconds=duration()/project.speed;
   if(seconds>180)throw Error('Divida a sequência em trechos de até 3 minutos para exportar em SVG.');
   const box=make('div'),e=engine(box,project,artFor(project),true);
-  const count=Math.ceil(seconds*30);
+  const contacts=project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
+  const count=Math.ceil(seconds*(contacts?60:30));
+  // Keep a common clock for every constrained chain. Independently thinning
+  // a parent's and a child's matrices can separate the same pair of anchors.
+  const linked=new Set();
+  function include(key){
+    if(!key||linked.has(key))return;
+    linked.add(key);
+    include(project.layers[+key.slice(4)].parent);
+  }
+  project.layers.forEach((layer,i)=>{
+    if(layer.span){include('part'+i);include(layer.span.to)}
+  });
+  for(const shot of project.clips)for(const pin of shot.pins||[]){
+    include(pin.part);include(pin.target);
+  }
+  const samples=Array.from({length:count+1},(_,i)=>i);
   const dt=seconds/count;
   const svg=e.svg;
   svg.setAttribute('width','640');svg.setAttribute('height','430');
@@ -27,6 +43,9 @@ async function exportSVG(){
     const node=nodes[i];
     if(node.getAttribute('opacity')!=='0')visible.add(i);
     if(!node.transform)continue;
+    // Imported artwork is static below its part wrapper. Sampling every
+    // gradient, path and highlight would multiply memory by the frame count.
+    if(project.kind==='custom'&&node.parentNode.closest('#animal')&&node.parentNode.id!=='animal')continue;
     for(const prop of ['transform','opacity','stroke-dashoffset','d']){
       if(prop==='d'&&(node.localName!=='path'||node.parentNode.id!=='armFar'))continue;
       if(prop==='stroke-dashoffset'&&!['stroke','stroke2','stroke3','paintCheck','cross'].includes(node.id))continue;
@@ -35,7 +54,7 @@ async function exportSVG(){
   }
   for(let i=0;i<=count;i++){
     const {shot,t}=shotAt(duration()*i/count);
-    e.render(shot,t,i===0?0:dt);
+    e.render(shot,t,i===0?0:dt,contacts);
     for(const c of channels){
       const str=c.node.getAttribute(c.prop);
       if(str===c.last){c.buffer.push(c.buffer.at(-1));continue}
@@ -79,10 +98,12 @@ async function exportSVG(){
     declarations.push(name+' '+number(seconds)+'s linear '+(project.loop?'infinite':'1')+' both');
     animations.set(c.i,declarations);
     rules+='@keyframes '+name+'{';
-    for(const i of keys(c.buffer,c.prop)){
-      const v=c.buffer[i].map(n=>+n.toFixed(5));
+    const exact=contacts&&c.prop==='transform'&&(linked.has(c.node.id)||
+      c.node.id==='animal'||c.node.getAttribute('data-channel')==='body');
+    for(const i of exact?samples:keys(c.buffer,c.prop)){
+      const v=c.buffer[i].map(n=>+n.toFixed(exact?7:5));
       const value=c.prop==='transform'?'matrix('+v.join(',')+')':c.prop==='d'?'path("M'+v[0]+' '+v[1]+' Q'+v.slice(2).join(' ')+'")':v[0];
-      rules+=number(i*100/count)+'%{'+c.prop+':'+value+'}';
+      rules+=(exact?+(i*100/count).toFixed(6):number(i*100/count))+'%{'+c.prop+':'+value+'}';
     }
     rules+='}';
   }

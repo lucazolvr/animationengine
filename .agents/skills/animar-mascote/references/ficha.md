@@ -56,6 +56,27 @@ Em uma coreografia, `tracks` substitui trilhas específicas. Cada pose contém `
 - Configure `height` (6–48 px), `air` (12–40 quadros a 60 Hz), `at` (0 automático ou 1–78%), `amount` (10–100%), `count` (1–40), `direction` (-180–180°), `gravity` (-100–200), `velocity` (10–200%) e `lifetime` (15–300 centésimos de segundo, limitada pela cena).
 - `mood` aceita free, curious, happy, thinking, sad, surprise, doubt e sleep. `look` aceita cursor, front, left, right, up e down.
 
+## Articulações e apoio
+
+Use o [exemplo completo](../assets/articulacoes.json) e o [desenho de teste](../assets/articulacoes.svg). O editor usa coordenadas do palco de 640 × 430 antes da pose. Para um SVG com `viewBox="0 0 320 320"`, some 160 a X e 55 a Y. Em qualquer outro viewBox, centralize o desenho em (320, 215) e multiplique pelo fator 320 dividido pelo maior lado. O ponto de uma peça é especificado no desenho neutro, mesmo quando ela se move.
+
+### Como escolher os vínculos
+
+- Para uma mão livre, `parent` acompanha o braço. O modo `autoRig` reconhece nomes de duas palavras, como “Braço E”, “Antebraço E”, “Mão E”, “Perna direita”, “Canela direita”, “Pé direito”, “Left hand” ou “Shoe R”. Nomes sem lado, duplicações e nomes desconhecidos precisam de revisão. Confira os pais em `--inspect`, que mostra a importação e as sugestões antes das substituições de `rig`.
+- Para uma pegada ou um passo, o braço ou a perna recebe `span`. Seu pivô `px, py` define a raiz no pai. O campo `end` é a ponta do segmento no desenho de repouso. `to` identifica o punho ou tornozelo de destino. `point` opcional indica qual ponto do destino usar, com o pivô como padrão. O destino pode acompanhar o tronco ou ficar livre no palco. Um destino que descende do próprio segmento criaria um ciclo e é rejeitado.
+- O motor gira uma peça e ajusta o comprimento no eixo entre as pontas, mantendo a largura no espaço do pai. Anime o alvo para mover o segmento. A posição, o ângulo, a escala e a mola gravados no segmento são substituídos. A visibilidade continua na trilha. O campo opcional `range: [mínimo, máximo]` verifica o comprimento em pixels no palco. O motor informa excessos sem cortar o movimento. Para um cotovelo com dobra desenhada, use duas peças e anime o ponto intermediário.
+- Em uma coreografia, `pins` mantém um ponto de `part` em `at`. Se existir `target`, as coordenadas de `at` acompanham essa camada, inclusive sob rotação e escala. Sem `target`, ficam imóveis no palco. `point` usa o pivô de `part` quando omitido. Só a posição é corrigida, então anime a rotação do punho ou da sola separadamente.
+- `start` e `end` dão o intervalo fechado normalizado, por padrão 0 e 1. `fade` é o tempo de aproximação antes e de saída depois do contato, também em fração da cena, por padrão 0. Separe os intervalos do mesmo ponto, inclusive as transições. Fixe o alvo em vez do segmento. Mantenha o grafo inteiro da cena sem ciclos.
+- `checks` mede a mesma distância sem mover a peça. Em ambos os tipos, `tolerance` usa 0,5 px por padrão. Uma peça oculta durante o contato conta como falha. As duas pontas de cada segmento têm tolerância de 0,25 px. Cada ponto tem dois números finitos.
+
+### Teste de silhueta
+
+Na raiz da ficha, liste em `connected` pelo menos duas camadas distintas que formam uma silhueta contínua. Inclua todas as peças que fecham a ligação entre as partes. Um antebraço ausente da lista pode criar uma separação artificial. Não inclua objetos que poderiam esconder um vão. Se uma luva flutua de propósito, use apenas pontos de verificação nos períodos de contato.
+
+`contatos.json` traz medidas por cena, o maior erro e a primeira falha. A verificação usa a taxa de `--fps`, inclui o fim de cada cena e mede também os instantes exatos de entrada e saída de cada contato. Os quadros são contados a partir de zero na cena. O teste visual renderiza a seleção em fundo transparente, conta regiões conectadas pelos oito vizinhos, considera alfa a partir de 64/255 e ignora regiões com menos de 16 pixels. Espera uma região. Confira manualmente a anatomia, sobreposições e dedos mesmo quando as medidas passam. O teste não detecta uma mão ausente se o restante continuar unido, por isso combine-o com os vínculos e medidas de visibilidade.
+
+`--strict-contacts` encerra com erro se não houver nenhuma medição ou se houver falhas. O relatório permanece na pasta de saída. Rode de novo em outra pasta ou use `--force` somente em uma tomada descartável. A amostragem de SVG animado passa a 60 Hz nas cenas com pontos fixos ou segmentos articulados.
+
 ## Reação ao produto
 
 `machine.initial` identifica o estado inicial. Cada estado em `machine.states` tem um mapa `on` de sinal para destino. `event` reproduz o nome exato de um evento ao entrar. O campo opcional `after` envia a outro estado no fim. Sem `after` o estado persiste até um sinal. No player, teste `window.mascote.sinal("consultar")`, depois `window.mascote.sinal("sucesso")`. Sinais inválidos retornam false. `estadoAtual()` consulta o estado e `reiniciarEstados()` retoma o inicial. Comandos diretos de reprodução, toque e evento saem da máquina. A sequência linear vale para vídeos e SVG.

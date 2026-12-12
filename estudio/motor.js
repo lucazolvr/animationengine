@@ -125,6 +125,8 @@ function engine(stage,project,art,recording=false) {
   const parts=kind==='custom'?Object.fromEntries([['animal',['Conjunto',320,215]],...project.layers.map((l,i)=>['part'+i,[l.name,l.px,l.py]])]):axes[kind];
   const layers=kind==='custom'?project.layers:[];
   const order=rigOrder(layers);
+  const byPins=new WeakMap();
+  const articulated=layers.some(l=>l.span);
   const world={},visibility={};
   let targetX=0,targetY=0,x=0,y=0,clock=0;
   let prevAction,lastT=0,transition=1,prior=[],last=[],lastTracks={};
@@ -416,7 +418,7 @@ function engine(stage,project,art,recording=false) {
           current.sx??100,current.sy??100,current.reveal??layer.reveal??100);
         if(cuts.has(key))transform(cuts.get(key),translate(320+layer.curtain*(.5-shown/100),0));
         const scale=' scale('+number(size*sx/10000)+' '+number(size*sy/10000)+')';
-        local[key]={tx,ty,cx,cy,angle,scale,lookAt,alpha:alpha/100};
+        local[key]={tx,ty,cx,cy,angle,scale,lookAt,alpha:alpha/100,offset:ai-2};
         continue;
       }
       if(!custom?.[key]){
@@ -436,17 +438,50 @@ function engine(stage,project,art,recording=false) {
       fade(group,pose.alpha/100);
     }
     // Preserve z-order even when the parent is painted later in the file.
-    for(const i of order){
+    const pins=shot.pins||[];
+    if(pins.length&&!byPins.has(pins))byPins.set(pins,rigOrder(layers,pins));
+    const active=new Map();
+    for(const pin of pins)if(weightAt(pin,t)>0)active.set(pin.part,pin);
+    // Layers are direct children of #animal even when their logical parents differ.
+    // Transform free-standing targets from stage coordinates only once per frame.
+    const stageToBody=active.size?poseMatrix(root).multiply(poseMatrix(nodes.animal)).inverse():null;
+    for(const i of (pins.length?byPins.get(pins):order)){
       const key='part'+i,layer=layers[i],parent=layer.parent;
       const {tx,ty,cx,cy,angle,scale,lookAt,alpha}=local[key];
       visibility[key]=clamp(alpha)*(parent?visibility[parent]:1);
       fade(nodes[key],visibility[key]);
-      if(!visibility[key])continue;
+      if(!visibility[key]&&!articulated&&!pins.length)continue;
+      if(layer.span){
+        const basis=parent?poseMatrix(nodes[parent]):new DOMMatrix();
+        world[key]=matrixText(spanPose(layer,basis,poseMatrix(nodes[layer.span.to]),layers));
+        transform(nodes[key],world[key]);
+        continue;
+      }
       const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
       const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
       world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
         translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
       transform(nodes[key],world[key]);
+      const pin=active.get(key);
+      if(pin){
+        const m=poseMatrix(nodes[key]);
+        const [x,y]=xy(m,jointAt(layers,key,pin.point));
+        const [u,v]=xy(pin.target?poseMatrix(nodes[pin.target]):stageToBody,pin.at);
+        if(Number.isFinite(u+v)){
+          const weight=weightAt(pin,t)*(prior.length?blend:1);
+          const shiftX=(u-x)*weight,shiftY=(v-y)*weight;
+          m.e+=shiftX;m.f+=shiftY;
+          // If the next event interrupts this hold, blend from the actual
+          // pinned position in parent space, not the underlying free pose.
+          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
+          if(Number.isFinite(inv.a+inv.d)){
+            last[local[key].offset]+=inv.a*shiftX+inv.c*shiftY;
+            last[local[key].offset+1]+=inv.b*shiftX+inv.d*shiftY;
+          }
+          world[key]=matrixText(m);
+          transform(nodes[key],world[key]);
+        }
+      }
     }
   }
   function dragSpace(key){

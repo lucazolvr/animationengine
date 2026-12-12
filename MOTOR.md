@@ -171,3 +171,9 @@ planta.evento("Primeira gota")
 Os vínculos `parent` usam IDs part0, part1, em ordem de pintura. O motor compõe as transformações dos ancestrais, preserva a ordem visual e multiplica as opacidades. Um filho herda o deslocamento e o giro do pai. Ao migrar, retire do filho esses movimentos já gravados. Deixe a sombra e objetos independentes sem pai. A mola é amostrada a 120 Hz para obter poses repetíveis ao avançar e voltar. No editor, o controle de Bézier grava `curve` na pose de partida. Os marcadores `markers` pertencem ao gesto e servem de referência ao editar trilhas.
 
 Consulte os [campos e intervalos](.agents/skills/animar-mascote/references/ficha.md) dos efeitos e poses. A biblioteca usa IDs de camada. A skill também aceita os nomes e os converte em IDs.
+
+## Mãos, pés e objetos em movimento
+
+Nos projetos personalizados, o motor resolve as dependências no palco e preserva a ordem de desenho. Para prender o antebraço entre o ombro e a mão, defina o pivô no ombro, vincule o braço ao tronco e use `layers[i].span = {to: "part5", end: [400, 181]}`. A mão de destino deve ser independente do braço. Fixe uma sola durante o apoio com `clip.pins = [{part: "part3", point: [295,310], at: [295,310], start: 0.2, end: 0.7, fade: 0.06}]`. Use `target` para que o destino acompanhe um objeto. Para acionar a mesma coreografia em um evento, guarde também a cópia atualizada do gesto em `custom` antes de montar o player.
+
+A validação detecta referências quebradas, ciclos e apoios conflitantes. O executor da skill mede posições, visibilidade, faixa de alcance e conectividade da silhueta conforme os campos da [ficha](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio). Os vínculos ajustam o comprimento de uma peça por vez. A direção da dobra de um cotovelo e as poses dos dedos continuam sob controle de quem anima.

@@ -483,13 +483,50 @@ const capacity={layers:128,events:256};
 const springDefault={strength:55,frequency:3.5,damping:.54};
 const springRange={strength:[0,100],frequency:[1,10],damping:[.2,1]};
 const bounded=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
-function rigOrder(layers){
+const jointPoint=p=>Array.isArray(p)&&p.length===2&&p.every(v=>bounded(v,-8192,8192));
+const jointIndex=(layers,key)=>{
+  if(typeof key!=='string'||!/^part(0|[1-9]\d*)$/.test(key)||!layers[+key.slice(4)])
+    throw Error('Camada de contato inexistente: '+key);
+  return +key.slice(4);
+};
+function validateContacts(layers,shot){
+  const intervals=new Map();
+  for(const field of ['pins','checks']){
+    const rules=shot[field];
+    if(rules===undefined)continue;
+    if(!Array.isArray(rules)||rules.length>256)throw Error('Lista de contatos inválida.');
+    for(const rule of rules){
+      const {part,point,target,at,start=0,end=1,fade=0,tolerance=.5}=rule||{};
+      const layer=layers[jointIndex(layers,part)];
+      if(target!==undefined)jointIndex(layers,target);
+      if(!jointPoint(at)||(point!==undefined&&!jointPoint(point))||
+         !bounded(start,0,1)||!bounded(end,start,1)||!bounded(fade,0,1)||
+         !bounded(tolerance,0,640)||target===part)throw Error('Contato inválido em '+layer.name+'.');
+      if(field==='checks')continue;
+      if(layer.span)throw Error('Fixe a extremidade, não o segmento '+layer.name+'.');
+      const list=intervals.get(part)||[];
+      if(list.some(([a,b])=>start-fade<=b+1e-9&&end+fade>=a-1e-9))
+        throw Error('Apoios sobrepostos em '+layer.name+'.');
+      list.push([start-fade,end+fade]);intervals.set(part,list);
+    }
+  }
+  if(shot.pins?.length)rigOrder(layers,shot.pins);
+}
+function rigOrder(layers,pins=[]){
   const result=[],seen=new Set(),pending=new Set();
   function walk(i){
     if(seen.has(i))return;
     if(pending.has(i))throw Error('Uma camada não pode ser ancestral de si mesma.');
     pending.add(i);
-    const {parent,spring}=layers[i];
+    const {parent,spring,span,px,py}=layers[i];
+    if(span!==undefined){
+      if(!span||!jointPoint(span.end)||Math.hypot(span.end[0]-px,span.end[1]-py)<.01||
+        (span.point!==undefined&&!jointPoint(span.point))||
+        (span.range!==undefined&&(!jointPoint(span.range)||span.range[0]<0||span.range[1]<=span.range[0])))
+        throw Error('Confira os extremos e o alcance de '+layers[i].name+'.');
+      walk(jointIndex(layers,span.to));
+    }
+    for(const pin of pins)if(pin.part==='part'+i&&pin.target)walk(jointIndex(layers,pin.target));
     if(parent!=null&&parent!==''){
       if(typeof parent!=='string'||!/^part(0|[1-9]\d*)$/.test(parent)||!layers[+parent.slice(4)])
         throw Error('Camada pai inexistente.');
@@ -574,6 +611,42 @@ function secondary(layer,key,project,shot,t,physical){
   const angle=clamp(rot*.58+dx*.16+f*15,-24,24)*weight;
   const z=clamp(stretch*.004+dy*.001,-.13,.13)*weight;
   return {x,y,angle,z};
+}
+
+// Read SVG transforms without layout. Exporters also render detached SVG trees.
+function poseMatrix(el){
+  const list=el.transform.baseVal,m=new DOMMatrix();
+  for(let i=0;i<list.numberOfItems;i++)m.multiplySelf(list.getItem(i).matrix);
+  return m;
+}
+function matrixText(m){
+  return 'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')';
+}
+function jointAt(layers,key,point){
+  if(point)return point;
+  const l=layers[+key.slice(4)];
+  return [l.px,l.py];
+}
+function xy(m,[x,y]){
+  return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f];
+}
+function separation([a,b],[c,d]){return Math.hypot(a-c,b-d)}
+function weightAt({start=0,end=1,fade=0},t){
+  const distance=Math.max(start-t,t-end,0);
+  return !distance?1:fade?smooth(clamp(1-distance/fade)):0;
+}
+// A single articulated piece joins a fixed socket on its parent to a moving
+// endpoint. Rotate and stretch along its rest axis; preserve cross-section.
+function spanPose(layer,parent,tip,layers){
+  const {px,py,span}=layer;
+  const [x,y]=xy(tip,jointAt(layers,span.to,span.point));
+  const [u,v]=xy(parent.inverse(),[x,y]);
+  if(!Number.isFinite(u+v))return parent;
+  const dx=span.end[0]-px,dy=span.end[1]-py;
+  const ratio=Math.hypot(u-px,v-py)/Math.hypot(dx,dy);
+  const angle=(a,b)=>Math.atan2(b,a)*180/Math.PI;
+  return parent.translate(px,py).rotate(angle(u-px,v-py)).scale(ratio,1)
+    .rotate(-angle(dx,dy)).translate(-px,-py);
 }
 
 // Only copy a small, inert SVG vocabulary. Project files go through this same parser.
@@ -912,6 +985,8 @@ function engine(stage,project,art,recording=false) {
   const parts=kind==='custom'?Object.fromEntries([['animal',['Conjunto',320,215]],...project.layers.map((l,i)=>['part'+i,[l.name,l.px,l.py]])]):axes[kind];
   const layers=kind==='custom'?project.layers:[];
   const order=rigOrder(layers);
+  const byPins=new WeakMap();
+  const articulated=layers.some(l=>l.span);
   const world={},visibility={};
   let targetX=0,targetY=0,x=0,y=0,clock=0;
   let prevAction,lastT=0,transition=1,prior=[],last=[],lastTracks={};
@@ -1203,7 +1278,7 @@ function engine(stage,project,art,recording=false) {
           current.sx??100,current.sy??100,current.reveal??layer.reveal??100);
         if(cuts.has(key))transform(cuts.get(key),translate(320+layer.curtain*(.5-shown/100),0));
         const scale=' scale('+number(size*sx/10000)+' '+number(size*sy/10000)+')';
-        local[key]={tx,ty,cx,cy,angle,scale,lookAt,alpha:alpha/100};
+        local[key]={tx,ty,cx,cy,angle,scale,lookAt,alpha:alpha/100,offset:ai-2};
         continue;
       }
       if(!custom?.[key]){
@@ -1223,17 +1298,50 @@ function engine(stage,project,art,recording=false) {
       fade(group,pose.alpha/100);
     }
     // Preserve z-order even when the parent is painted later in the file.
-    for(const i of order){
+    const pins=shot.pins||[];
+    if(pins.length&&!byPins.has(pins))byPins.set(pins,rigOrder(layers,pins));
+    const active=new Map();
+    for(const pin of pins)if(weightAt(pin,t)>0)active.set(pin.part,pin);
+    // Layers are direct children of #animal even when their logical parents differ.
+    // Transform free-standing targets from stage coordinates only once per frame.
+    const stageToBody=active.size?poseMatrix(root).multiply(poseMatrix(nodes.animal)).inverse():null;
+    for(const i of (pins.length?byPins.get(pins):order)){
       const key='part'+i,layer=layers[i],parent=layer.parent;
       const {tx,ty,cx,cy,angle,scale,lookAt,alpha}=local[key];
       visibility[key]=clamp(alpha)*(parent?visibility[parent]:1);
       fade(nodes[key],visibility[key]);
-      if(!visibility[key])continue;
+      if(!visibility[key]&&!articulated&&!pins.length)continue;
+      if(layer.span){
+        const basis=parent?poseMatrix(nodes[parent]):new DOMMatrix();
+        world[key]=matrixText(spanPose(layer,basis,poseMatrix(nodes[layer.span.to]),layers));
+        transform(nodes[key],world[key]);
+        continue;
+      }
       const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
       const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
       world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
         translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
       transform(nodes[key],world[key]);
+      const pin=active.get(key);
+      if(pin){
+        const m=poseMatrix(nodes[key]);
+        const [x,y]=xy(m,jointAt(layers,key,pin.point));
+        const [u,v]=xy(pin.target?poseMatrix(nodes[pin.target]):stageToBody,pin.at);
+        if(Number.isFinite(u+v)){
+          const weight=weightAt(pin,t)*(prior.length?blend:1);
+          const shiftX=(u-x)*weight,shiftY=(v-y)*weight;
+          m.e+=shiftX;m.f+=shiftY;
+          // If the next event interrupts this hold, blend from the actual
+          // pinned position in parent space, not the underlying free pose.
+          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
+          if(Number.isFinite(inv.a+inv.d)){
+            last[local[key].offset]+=inv.a*shiftX+inv.c*shiftY;
+            last[local[key].offset+1]+=inv.b*shiftX+inv.d*shiftY;
+          }
+          world[key]=matrixText(m);
+          transform(nodes[key],world[key]);
+        }
+      }
     }
   }
   function dragSpace(key){
@@ -1243,7 +1351,125 @@ function engine(stage,project,art,recording=false) {
   return {render,parts,svg,clear,pulse,focus,dragSpace};
 }
 </script>
-<script>  // Each row is [time %, horizontal, vertical, angle, scale, opacity].
+<script>// Sample exported stage coordinates, not the interpolated input controls.
+// Each contact records the first failure and its worst frame for targeted review.
+function auditContacts(project,fps=60){
+  const report={fps,amostras:0,falhas:0,cenas:[]};
+  const layers=project.layers,links=layers.flatMap((l,i)=>l.span?[i]:[]);
+  if(!links.length&&!project.clips.some(c=>c.pins?.length||c.checks?.length))return report;
+  const actor=engine(document.createElement('div'),project,artFor(project),true);
+  const animal=actor.svg.querySelector('#animal');
+  const nodes=Object.fromEntries(layers.map((l,i)=>['part'+i,actor.svg.querySelector('#part'+i)]));
+  for(const clip of project.clips){
+    const steps=Math.ceil(fps*clip.duration/project.speed);
+    const contacts=[...(clip.pins||[]),...(clip.checks||[])];
+    const times=new Set(Array.from({length:steps+1},(_,i)=>i/steps));
+    for(const c of contacts){times.add(c.start??0);times.add(c.end??1)}
+    const results=new Map();
+    const row={cena:clip.name,instantes:times.size,medidas:[]};
+    report.cenas.push(row);
+    function test(key,label,value,limit,t,visible=true){
+      if(!results.has(key))results.set(key,{nome:label,amostras:0,falhas:0,maximoPx:0});
+      const r=results.get(key);
+      r.amostras++;report.amostras++;
+      const finite=Number.isFinite(value);
+      if(!visible||!finite||value>limit){
+        if(!r.falhas)r.primeiraFalha={t,quadro:Math.round(t*steps),motivo:!visible?'peça oculta':!finite?'matriz inválida':'distância'};
+        r.falhas++;report.falhas++;
+      }
+      if(finite&&value>r.maximoPx){r.maximoPx=value;r.piorT=t}
+    }
+    for(const t of [...times].sort((a,b)=>a-b)){
+      actor.render(clip,t,0,true);
+      const stage=poseMatrix(animal.parentNode).multiply(poseMatrix(animal));
+      const cache=new Map();
+      function pos(key,point){
+        if(!key)return point;
+        if(!cache.has(key))cache.set(key,stage.multiply(poseMatrix(nodes[key])));
+        return xy(cache.get(key),jointAt(layers,key,point));
+      }
+      const visible=key=>!key||Number(nodes[key].getAttribute('opacity'))>.01;
+      for(const i of links){
+        const part='part'+i,{name,span,parent,px,py}=layers[i];
+        if(!visible(part)&&!visible(span.to))continue;
+        const a=pos(part),b=pos(part,span.end);
+        const base=parent?pos(parent,[px,py]):xy(stage,[px,py]);
+        const tip=pos(span.to,span.point);
+        test(part,name,Math.max(separation(a,base),separation(b,tip)),.25,t,visible(part)&&visible(span.to));
+        if(span.range){
+          const len=separation(a,b),[min,max]=span.range;
+          test(part+'-range',name+' · excesso de alcance',Math.max(0,min-len,len-max),.01,t);
+        }
+      }
+      contacts.forEach((c,i)=>{
+        if(t<(c.start??0)||t>(c.end??1))return;
+        const label=layers[jointIndex(layers,c.part)].name+' → '+(c.target?layers[jointIndex(layers,c.target)].name:'palco');
+        test('c'+i,label,separation(pos(c.part,c.point),pos(c.target,c.at)),c.tolerance??.5,t,visible(c.part)&&visible(c.target));
+      });
+    }
+    row.medidas=[...results.values()].map(m=>({...m,maximoPx:+m.maximoPx.toFixed(5)}));
+  }
+  return report;
+}
+
+// Look at the rendered alpha channel as well. A pivot can match perfectly
+// even when an illustration has transparent padding around a joint.
+function countIslands(pixels,w,h,queue){
+  let count=0;
+  for(let i=0;i<w*h;i++){
+    if(pixels[4*i+3]<64)continue;
+    let n=1;queue[0]=i;pixels[4*i+3]=0;
+    for(let head=0;head<n;head++){
+      const p=queue[head],x=p%w;
+      for(let row=p-w;row<=p+w;row+=w){
+        if(row<0||row>=w*h)continue;
+        for(let q=row-(x>0);q<=row+(x<w-1);q++){
+          if(pixels[q*4+3]>=64){
+            pixels[q*4+3]=0;queue[n++]=q;
+          }
+        }
+      }
+    }
+    if(n>=16)count++;
+  }
+  return count;
+}
+async function reviewContacts(project,fps){
+  const report=auditContacts(project,fps);
+  if(!project.connected)return report;
+  const rig=engine(document.createElement('div'),project,artFor(project),true);
+  const svg=rig.svg,animal=svg.querySelector('#animal');
+  // Exclude scenery and props. The logical transforms are still solved.
+  for(const node of [...animal.children])if(!project.connected.includes(node.id))node.remove();
+  for(const node of [...svg.children])if(node!==animal.parentNode&&node.localName!=='defs')node.remove();
+  const canvas=document.createElement('canvas'),w=640,h=430;
+  canvas.width=w;canvas.height=h;
+  svg.setAttribute('width',w);svg.setAttribute('height',h);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const queue=new Int32Array(w*h),xml=new XMLSerializer();
+  report.silhueta=[];
+  for(const shot of project.clips){
+    const steps=Math.ceil(shot.duration*fps/project.speed);
+    const row={cena:shot.name,quadros:steps+1,falhas:0};
+    for(let frame=0;frame<=steps;frame++){
+      rig.render(shot,frame/steps,0,true);
+      const img=new Image();
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml.serializeToString(svg));
+      await img.decode();
+      ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0);
+      const groups=countIslands(ctx.getImageData(0,0,w,h).data,w,h,queue);
+      report.amostras++;
+      if(groups!==1){
+        if(!row.falhas)row.primeiraFalha={quadro:frame,t:frame/steps,grupos:groups};
+        row.falhas++;report.falhas++;
+      }
+    }
+    report.silhueta.push(row);
+  }
+  return report;
+}
+
+  // Each row is [time %, horizontal, vertical, angle, scale, opacity].
 const recipes={
     'Pulo com pouso':[[12,0,8,-3,96],[19,0,0,1,100],[35,0,-48,4,102],[51,0,0,-1],[57,0,6,-2,97],[67,0,-8,1],[76,0,0,0,100]],
     'Aceno':[[10,0,0,-8],[24,0,0,42],[35,0,0,23],[47,0,0,56],[60,0,0,27],[71,0,0,48],[87,0,0,-3]],
@@ -1343,12 +1569,17 @@ function rigControls(container,items){
     parent.onchange=()=>{
       const old=layer.parent;
       layer.parent=parent.value;
-      try{rigOrder(project.layers)}catch(err){
+      try{rigOrder(project.layers);for(const c of [...project.clips,...project.custom])validateContacts(project.layers,c)}catch(err){
         layer.parent=old;parent.value=old||'';message(err.message);return;
       }
       player=engine(stage,project,artFor(project));tryShot(selected);
     };
     field(content,'Acompanhar camada',parent);
+    if(layer.span){
+      const tip=project.layers[+layer.span.to.slice(4)];
+      content.append(make('small','A extremidade acompanha '+tip.name+'. Anime essa peça para mover a articulação.'));
+      return;
+    }
     const toggle=make('input');toggle.id='spring';toggle.type='checkbox';toggle.checked=!!layer.spring;
     const line=make('label',null,'check');line.append(toggle,make('span','Mola e inércia'));content.append(line);
     toggle.onchange=()=>{
@@ -1591,7 +1822,23 @@ async function exportSVG(){
   const seconds=duration()/project.speed;
   if(seconds>180)throw Error('Divida a sequência em trechos de até 3 minutos para exportar em SVG.');
   const box=make('div'),e=engine(box,project,artFor(project),true);
-  const count=Math.ceil(seconds*30);
+  const contacts=project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
+  const count=Math.ceil(seconds*(contacts?60:30));
+  // Keep a common clock for every constrained chain. Independently thinning
+  // a parent's and a child's matrices can separate the same pair of anchors.
+  const linked=new Set();
+  function include(key){
+    if(!key||linked.has(key))return;
+    linked.add(key);
+    include(project.layers[+key.slice(4)].parent);
+  }
+  project.layers.forEach((layer,i)=>{
+    if(layer.span){include('part'+i);include(layer.span.to)}
+  });
+  for(const shot of project.clips)for(const pin of shot.pins||[]){
+    include(pin.part);include(pin.target);
+  }
+  const samples=Array.from({length:count+1},(_,i)=>i);
   const dt=seconds/count;
   const svg=e.svg;
   svg.setAttribute('width','640');svg.setAttribute('height','430');
@@ -1614,6 +1861,9 @@ async function exportSVG(){
     const node=nodes[i];
     if(node.getAttribute('opacity')!=='0')visible.add(i);
     if(!node.transform)continue;
+    // Imported artwork is static below its part wrapper. Sampling every
+    // gradient, path and highlight would multiply memory by the frame count.
+    if(project.kind==='custom'&&node.parentNode.closest('#animal')&&node.parentNode.id!=='animal')continue;
     for(const prop of ['transform','opacity','stroke-dashoffset','d']){
       if(prop==='d'&&(node.localName!=='path'||node.parentNode.id!=='armFar'))continue;
       if(prop==='stroke-dashoffset'&&!['stroke','stroke2','stroke3','paintCheck','cross'].includes(node.id))continue;
@@ -1622,7 +1872,7 @@ async function exportSVG(){
   }
   for(let i=0;i<=count;i++){
     const {shot,t}=shotAt(duration()*i/count);
-    e.render(shot,t,i===0?0:dt);
+    e.render(shot,t,i===0?0:dt,contacts);
     for(const c of channels){
       const str=c.node.getAttribute(c.prop);
       if(str===c.last){c.buffer.push(c.buffer.at(-1));continue}
@@ -1666,10 +1916,12 @@ async function exportSVG(){
     declarations.push(name+' '+number(seconds)+'s linear '+(project.loop?'infinite':'1')+' both');
     animations.set(c.i,declarations);
     rules+='@keyframes '+name+'{';
-    for(const i of keys(c.buffer,c.prop)){
-      const v=c.buffer[i].map(n=>+n.toFixed(5));
+    const exact=contacts&&c.prop==='transform'&&(linked.has(c.node.id)||
+      c.node.id==='animal'||c.node.getAttribute('data-channel')==='body');
+    for(const i of exact?samples:keys(c.buffer,c.prop)){
+      const v=c.buffer[i].map(n=>+n.toFixed(exact?7:5));
       const value=c.prop==='transform'?'matrix('+v.join(',')+')':c.prop==='d'?'path("M'+v[0]+' '+v[1]+' Q'+v.slice(2).join(' ')+'")':v[0];
-      rules+=number(i*100/count)+'%{'+c.prop+':'+value+'}';
+      rules+=(exact?+(i*100/count).toFixed(6):number(i*100/count))+'%{'+c.prop+':'+value+'}';
     }
     rules+='}';
   }
@@ -2581,6 +2833,11 @@ function validateProject(p){
     ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
   rigOrder(p.layers);validateStates(p);
+  if(p.connected!==undefined){
+    if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
+       new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
+    for(const k of p.connected)jointIndex(p.layers,k);
+  }
   if(p.vector&&(p.kind!=='custom'||readVector(p.vector).pieces.length!==p.layers.length))throw Error();
   for(const layer of p.layers)if(!validText(layer.name)||!Number.isFinite(layer.px)||!Number.isFinite(layer.py)||
     (!p.vector&&(typeof layer.src!=='string'||!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(layer.src))))throw Error();
@@ -2605,6 +2862,7 @@ function validateProject(p){
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
+    validateContacts(p.layers,c);
     if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||

@@ -29,6 +29,16 @@ python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mas
 
 Abra `.qa/pingo/player.html` para assistir e `.qa/pingo/estudio.html` para editar. Confira as poses em `poses-01.jpg`. A [ficha de entrada](.agents/skills/animar-mascote/references/ficha.md) descreve os campos, opções de exportação e limites. Use a ficha [estados.json](.agents/skills/animar-mascote/assets/estados.json) para testar o Lume com a [API de sinais](MOTOR.md#estados-e-sinais).
 
+### Testar braços, mãos e apoio dos pés
+
+Para um personagem que pega objetos ou muda o peso de um pé para o outro, separe as extremidades e marque o início e o fim do contato. O [guia de articulações](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio) explica como fixar a sola, prender uma luva a uma alça e medir o alcance. Rode este exemplo geométrico na raiz do projeto.
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/articulacoes.json --out .qa/apoio --fps 60 --strict-contacts
+```
+
+Confira `.qa/apoio/contatos.json`. Além de medir as juntas, o teste isola a silhueta das peças escolhidas para encontrar partes visualmente soltas.
+
 ### Compartilhar a skill com outro agente
 
 ```sh
@@ -155,6 +165,7 @@ python estudio/testar.py
 python estudio/testar_motor.py
 python estudio/testar_galeria.py
 python estudio/testar_v2.py
+python estudio/testar_contatos.py
 ```
 
 Se já tiver Chromium instalado, defina a variável de ambiente `CHROMIUM` com o caminho do executável.

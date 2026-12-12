@@ -16,12 +16,17 @@ function rigControls(container,items){
     parent.onchange=()=>{
       const old=layer.parent;
       layer.parent=parent.value;
-      try{rigOrder(project.layers)}catch(err){
+      try{rigOrder(project.layers);for(const c of [...project.clips,...project.custom])validateContacts(project.layers,c)}catch(err){
         layer.parent=old;parent.value=old||'';message(err.message);return;
       }
       player=engine(stage,project,artFor(project));tryShot(selected);
     };
     field(content,'Acompanhar camada',parent);
+    if(layer.span){
+      const tip=project.layers[+layer.span.to.slice(4)];
+      content.append(make('small','A extremidade acompanha '+tip.name+'. Anime essa peça para mover a articulação.'));
+      return;
+    }
     const toggle=make('input');toggle.id='spring';toggle.type='checkbox';toggle.checked=!!layer.spring;
     const line=make('label',null,'check');line.append(toggle,make('span','Mola e inércia'));content.append(line);
     toggle.onchange=()=>{

@@ -81,6 +81,7 @@ def create(page, brief, base):
         if(ids.length!==1)throw Error('Camada inexistente ou ambígua: '+key);
         return ids[0];
       };
+      if(b.connected!==undefined)p.connected=b.connected.map(resolve);
       if(b.autoRig){
         const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
         const pick=pattern=>{
@@ -88,12 +89,40 @@ def create(page, brief, base):
           return ids.length===1?ids[0]:null;
         };
         const body=pick(/^(corpo|tronco|body|torso|frasco)$/),head=pick(/^(cabeca|rosto|head|face)$/);
+        // Link only an unambiguous side. Explicit endpoint rigs control the
+        // parent themselves to keep the wrist independent of the arm.
+        const jointRole=name=>{
+          const words=norm(name).split(/[\s._-]+/);
+          const match=re=>words.some(w=>re.test(w));
+          const left=match(/^(e|l|esq|esquerd[oa]|left)$/);
+          const right=match(/^(d|r|dir|direit[oa]|right)$/);
+          if(left===right||words.length!==2)return null;
+          const role=Object.entries({
+            arm:/^(braco|arm)$/,fore:/^(antebraco|forearm)$/,hand:/^(mao|hand|luva|glove)$/,
+            leg:/^(perna|leg)$/,shin:/^(canela|shin)$/,foot:/^(pe|foot|sapato|shoe|tenis)$/
+          }).find(([,re])=>match(re))?.[0];
+          return role?{role,left}:null;
+        };
+        const joints=p.layers.map(l=>jointRole(l.name));
+        const ends=new Set(Object.values(b.rig||{}).flatMap(l=>l.span?[resolve(l.span.to)]:[]));
+        p.layers.forEach(l=>{if(l.span)ends.add(l.span.to)});
+        const limbParent=i=>{
+          const j=joints[i];
+          if(!j||ends.has('part'+i))return null;
+          for(const role of ({hand:['fore','arm'],fore:['arm'],foot:['shin','leg'],shin:['leg']})[j.role]||[]){
+            const ids=joints.flatMap((x,k)=>x?.role===role&&x.left===j.left?['part'+k]:[]);
+            if(ids.length)return ids.length===1?ids[0]:null;
+          }
+          return ['arm','leg'].includes(j.role)?body:null;
+        };
         p.gaze ||= pick(/^(pupilas|pupils)$/)||pick(/^(olhos|eyes)$/)||'';
         p.mouth ||= pick(/^(boca|mouth)$/)||'';
         p.layers.forEach((l,i)=>{
           if(l.parent)return;
           const k='part'+i;
-          if(head===k&&body)l.parent=body;
+          const parent=limbParent(i);
+          if(parent)l.parent=parent;
+          else if(head===k&&body)l.parent=body;
           else if(k===p.gaze||k===p.mouth||/^(oculos|glasses|hair|cabelo|bone|hat|nariz|nose)$/.test(norm(l.name)))
             l.parent=head||body||'';
           else if(body&&/^(braco|perna|asa|arm|leg|wing)\b/.test(norm(l.name)))l.parent=body;
@@ -101,6 +130,10 @@ def create(page, brief, base):
       }
       for(const [name,settings] of Object.entries(b.rig||{})){
         const l=p.layers[+resolve(name).slice(4)];
+        if('span' in settings){
+          if(settings.span===null)delete l.span;
+          else l.span={...settings.span,to:resolve(settings.span.to)};
+        }
         if('parent' in settings)l.parent=settings.parent?resolve(settings.parent):'';
         for(const k of ['px','py','hidden','spring'])if(k in settings)l[k]=settings[k];
       }
@@ -116,6 +149,7 @@ def create(page, brief, base):
           if(plan.prop)plan.prop=resolve(plan.prop);
           let c;
           if(scene.action){
+            if(scene.pins||scene.checks)throw Error('Configure contatos na coreografia original.');
             const src=available.find(v=>v.action===scene.action);
             if(!src)throw Error('Gesto inexistente: '+scene.action);
             c=clone(src);
@@ -125,6 +159,9 @@ def create(page, brief, base):
             for(const [layer,points] of Object.entries(scene.tracks||{})){
               const key=layer==='animal'?layer:resolve(layer);
               c.tracks[key]=points.map(pt=>({...basePose(),...pt}));
+            }
+            for(const k of ['pins','checks'])if(k in scene){
+              c[k]=scene[k].map(r=>({...r,part:resolve(r.part),...('target' in r?{target:resolve(r.target)}:{})}));
             }
             if(scene.markers)c.markers=scene.markers;
             p.custom.push(clone(c));
@@ -240,6 +277,7 @@ def main():
     args.add_argument('--fps',type=int,default=30,choices=[12,24,25,30,60])
     args.add_argument('--scale',type=int,default=1,choices=[1,2,3])
     args.add_argument('--media',nargs='+',choices=['mp4','webm','lottie'],default=[])
+    args.add_argument('--strict-contacts',action='store_true',help='Falhar se um vínculo ou contato declarado estiver fora da tolerância')
     args.add_argument('--inspect',action='store_true',help='Listar as camadas, movimentos e ações disponíveis')
     args.add_argument('--force',action='store_true',help='Autorizar sobrescrita dos arquivos de mesmo nome')
     opt = args.parse_args()
@@ -272,6 +310,10 @@ def main():
             args.error('Escolha outra pasta de saída ou use --force.')
         out.mkdir(exist_ok=True,parents=True)
         renderer(page,project,width,height)
+        contacts = page.evaluate('fps=>reviewContacts(project,fps)',opt.fps)
+        (out/'contatos.json').write_text(dump(contacts),encoding='utf8')
+        if opt.strict_contacts and (not contacts['amostras'] or contacts['falhas']):
+            raise RuntimeError('Contatos ausentes ou fora da tolerância. Consulte contatos.json.')
         encoded = dump(project)
         (out/'projeto.json').write_text(encoded,encoding='utf8')
         (out/'player.html').write_text(page.evaluate('playerHTML()'),encoding='utf8')

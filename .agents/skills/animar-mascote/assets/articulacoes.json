@@ -1,0 +1,27 @@
+{
+  "source": "articulacoes.svg",
+  "name": "Teste de contato",
+  "context": "Segurar uma peça com um pé apoiado",
+  "connected": ["Corpo", "Braço direito", "Mão direita", "Perna esquerda", "Pé esquerdo"],
+  "rig": {
+    "Corpo": {"px":320, "py":208},
+    "Braço direito": {"parent":"Corpo", "px":347, "py":197, "span":{"to":"Mão direita","end":[400,181],"range":[24,100]}},
+    "Mão direita": {"parent":"Corpo","px":400, "py":181},
+    "Perna esquerda": {"parent":"Corpo","px":303,"py":237,"span":{"to":"Pé esquerdo","end":[297,294],"range":[30,84]}},
+    "Pé esquerdo": {"parent":"Corpo","px":297,"py":294},
+    "Peça": {"px":409,"py":179}
+  },
+  "scenes": [{
+    "event":"Segurar", "target":"Corpo","duration":1.6,
+    "motion":{"body":"off","fx":"off"},
+    "tracks": {
+      "Corpo":[{"t":0},{"t":0.5,"x":14,"y":12,"angle":-9},{"t":1}],
+      "Peça":[{"t":0},{"t":0.5,"x":26,"y":-10,"angle":22},{"t":1}]
+    },
+    "pins": [
+      {"part":"Mão direita","target":"Peça","at":[400,181],"start":0.18,"end":0.82,"fade":0.16},
+      {"part":"Pé esquerdo","point":[295,310],"at":[295,310]}
+    ],
+    "checks":[{"part":"Braço direito","point":[400,181],"target":"Peça","at":[400,181],"start":0.18,"end":0.82}]
+  }]
+}

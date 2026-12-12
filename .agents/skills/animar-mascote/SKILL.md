@@ -1,6 +1,6 @@
 ---
 name: animar-mascote
-description: Crie, anime, revise ou exporte um mascote de produto com o Estúdio de Mascotes. Use para planejar gestos a partir de uma marca, site ou evento, montar um personagem em camadas, criar animações interativas ou entregar HTML, SVG, JSON, MP4, WebM transparente e Lottie com imagens embutidas.
+description: Crie, anime, revise ou exporte um mascote de produto com o Estúdio de Mascotes. Use para planejar gestos a partir de uma marca, site ou evento, montar um personagem em camadas, corrigir mãos soltas ou pés deslizando, criar animações interativas ou entregar HTML, SVG, JSON, MP4, WebM transparente e Lottie com imagens embutidas.
 ---
 
 # Animar um mascote no contexto do produto
@@ -34,6 +34,19 @@ python scripts/animar.py /caminho/ficha.json --inspect
 
 Confira os nomes e vínculos. Fixe pivôs nas articulações. Pupilas acompanham o rosto, acessórios acompanham o corpo e objetos independentes ficam no palco. Aplique mola em peças flexíveis. Evite duplicar nos filhos as coordenadas que já vêm do pai. Em um projeto antigo, converta as poses absolutas em poses locais antes de ligar o pai.
 
+### Personagens com braços, pernas ou ferramentas
+
+Identifique o que sustenta o peso e quem move cada objeto. Se a personagem oferece uma encomenda, marque quando a mão fecha, sustenta a caixa e abre. Se ela caminha, separe balanço, contato, apoio e saída do pé. Declare os intervalos antes de animar o tronco.
+
+1. Desenhe ombro e quadril um pouco por trás do corpo. Faça o traço passar sob o punho e o calçado. Use uma única luva por lado. Para trocar a pose dos dedos, mantenha o mesmo punho e feche a mão durante a transição.
+2. Com `autoRig`, confira os lados em `--inspect`. Em movimentos livres, use a hierarquia tronco → braço → mão. Para segurar um objeto ou apoiar o pé, separe o alvo do segmento. Use `span` para unir a raiz ao alvo e `pins` para prender o ponto de contato durante a ação. Evite molas nas juntas rígidas.
+3. No apoio, mantenha a sola na mesma coordenada e preserve sua inclinação. Para virar o pé, deixe o calcanhar ou a ponta como pivô. Na fase aérea solte o apoio e use um arco. Teste posições extremas e defina uma faixa de alcance em pixels. Mova o corpo ou aproxime o objeto se o alcance falhar.
+4. Declare `connected` com as peças físicas que devem permanecer juntas. Retire cenário, sombras, objetos e partículas dessa lista. Use `checks` para conferir pontos independentes, inclusive em trajetórias antigas. Leia [Articulações e apoio](references/ficha.md#articulações-e-apoio) e rode o [exemplo geométrico](assets/articulacoes.json).
+
+```sh
+python scripts/animar.py assets/articulacoes.json --out /tmp/revisao-articulacoes --fps 60 --strict-contacts
+```
+
 ## 4. Gere e refine
 
 Crie a ficha com os eventos combinados. Use a sugestão do motor como primeira versão e desenhe trajetórias próprias para os contatos importantes. Dê nomes claros às camadas. Edite `tracks` para sincronizar duas peças no mesmo tempo normalizado. Use o mínimo de partículas que ajude a ação a ser entendida.
@@ -46,10 +59,11 @@ Se estiver validando a instalação, use `assets/exemplo.json`. Para renderizar 
 
 ## 5. Verifique antes de entregar
 
-1. Abra cada `poses-*.jpg` e leia `revisao.json`. Investigue bordas e pouca variação. As sete amostras por cena ajudam a localizar problemas e não substituem a reprodução.
-2. Confira no player o olhar, a direção das juntas, o instante de contato, o retorno ao repouso e duas repetições. Verifique as poses intermediárias em velocidade baixa. Corrija peças soltas, saltos e cortes e gere uma nova tomada.
-3. Reabra o JSON no Estúdio. Teste toque, eventos, transições interrompidas e redução de movimento conforme o pedido. Confira a transparência real e a duração das saídas. Se faltar um visualizador, informe exatamente o que ficou sem teste.
-4. Entregue primeiro a prévia e o projeto editável. Identifique o que são variações, quais decisões foram inferidas e quais integrações foram simuladas. Compartilhe só material do trabalho autorizado. Não inclua credenciais, imagens de outros clientes ou vídeos de referência no pacote.
+1. Para gestos com contatos, rode a ficha com `--fps 60 --strict-contacts`. Leia `contatos.json`. Se houver falha, examine o quadro apontado e seus vizinhos. Corrija a arte, as relações ou o movimento, rode outra vez e preserve a comparação com o original. Uma contagem zerada só cobre os pontos e as peças declarados.
+2. Abra cada `poses-*.jpg` e leia `revisao.json`. Investigue bordas e pouca variação. As sete amostras por cena ajudam a localizar problemas e não substituem a reprodução.
+3. Confira no player o olhar, a direção das juntas, o instante de contato, o retorno ao repouso e duas repetições. Verifique as poses intermediárias em velocidade baixa. Corrija peças soltas, saltos e cortes e gere uma nova tomada.
+4. Reabra o JSON no Estúdio. Teste toque, eventos, transições interrompidas e redução de movimento conforme o pedido. Confira a transparência real e a duração das saídas. Se faltar um visualizador, informe exatamente o que ficou sem teste.
+5. Entregue primeiro a prévia e o projeto editável. Identifique o que são variações, quais decisões foram inferidas e quais integrações foram simuladas. Compartilhe só material do trabalho autorizado. Não inclua credenciais, imagens de outros clientes ou vídeos de referência no pacote.
 
 ## Ambiente
 

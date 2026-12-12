@@ -4,13 +4,50 @@ const capacity={layers:128,events:256};
 const springDefault={strength:55,frequency:3.5,damping:.54};
 const springRange={strength:[0,100],frequency:[1,10],damping:[.2,1]};
 const bounded=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
-function rigOrder(layers){
+const jointPoint=p=>Array.isArray(p)&&p.length===2&&p.every(v=>bounded(v,-8192,8192));
+const jointIndex=(layers,key)=>{
+  if(typeof key!=='string'||!/^part(0|[1-9]\d*)$/.test(key)||!layers[+key.slice(4)])
+    throw Error('Camada de contato inexistente: '+key);
+  return +key.slice(4);
+};
+function validateContacts(layers,shot){
+  const intervals=new Map();
+  for(const field of ['pins','checks']){
+    const rules=shot[field];
+    if(rules===undefined)continue;
+    if(!Array.isArray(rules)||rules.length>256)throw Error('Lista de contatos inválida.');
+    for(const rule of rules){
+      const {part,point,target,at,start=0,end=1,fade=0,tolerance=.5}=rule||{};
+      const layer=layers[jointIndex(layers,part)];
+      if(target!==undefined)jointIndex(layers,target);
+      if(!jointPoint(at)||(point!==undefined&&!jointPoint(point))||
+         !bounded(start,0,1)||!bounded(end,start,1)||!bounded(fade,0,1)||
+         !bounded(tolerance,0,640)||target===part)throw Error('Contato inválido em '+layer.name+'.');
+      if(field==='checks')continue;
+      if(layer.span)throw Error('Fixe a extremidade, não o segmento '+layer.name+'.');
+      const list=intervals.get(part)||[];
+      if(list.some(([a,b])=>start-fade<=b+1e-9&&end+fade>=a-1e-9))
+        throw Error('Apoios sobrepostos em '+layer.name+'.');
+      list.push([start-fade,end+fade]);intervals.set(part,list);
+    }
+  }
+  if(shot.pins?.length)rigOrder(layers,shot.pins);
+}
+function rigOrder(layers,pins=[]){
   const result=[],seen=new Set(),pending=new Set();
   function walk(i){
     if(seen.has(i))return;
     if(pending.has(i))throw Error('Uma camada não pode ser ancestral de si mesma.');
     pending.add(i);
-    const {parent,spring}=layers[i];
+    const {parent,spring,span,px,py}=layers[i];
+    if(span!==undefined){
+      if(!span||!jointPoint(span.end)||Math.hypot(span.end[0]-px,span.end[1]-py)<.01||
+        (span.point!==undefined&&!jointPoint(span.point))||
+        (span.range!==undefined&&(!jointPoint(span.range)||span.range[0]<0||span.range[1]<=span.range[0])))
+        throw Error('Confira os extremos e o alcance de '+layers[i].name+'.');
+      walk(jointIndex(layers,span.to));
+    }
+    for(const pin of pins)if(pin.part==='part'+i&&pin.target)walk(jointIndex(layers,pin.target));
     if(parent!=null&&parent!==''){
       if(typeof parent!=='string'||!/^part(0|[1-9]\d*)$/.test(parent)||!layers[+parent.slice(4)])
         throw Error('Camada pai inexistente.');
@@ -95,4 +132,40 @@ function secondary(layer,key,project,shot,t,physical){
   const angle=clamp(rot*.58+dx*.16+f*15,-24,24)*weight;
   const z=clamp(stretch*.004+dy*.001,-.13,.13)*weight;
   return {x,y,angle,z};
+}
+
+// Read SVG transforms without layout. Exporters also render detached SVG trees.
+function poseMatrix(el){
+  const list=el.transform.baseVal,m=new DOMMatrix();
+  for(let i=0;i<list.numberOfItems;i++)m.multiplySelf(list.getItem(i).matrix);
+  return m;
+}
+function matrixText(m){
+  return 'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')';
+}
+function jointAt(layers,key,point){
+  if(point)return point;
+  const l=layers[+key.slice(4)];
+  return [l.px,l.py];
+}
+function xy(m,[x,y]){
+  return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f];
+}
+function separation([a,b],[c,d]){return Math.hypot(a-c,b-d)}
+function weightAt({start=0,end=1,fade=0},t){
+  const distance=Math.max(start-t,t-end,0);
+  return !distance?1:fade?smooth(clamp(1-distance/fade)):0;
+}
+// A single articulated piece joins a fixed socket on its parent to a moving
+// endpoint. Rotate and stretch along its rest axis; preserve cross-section.
+function spanPose(layer,parent,tip,layers){
+  const {px,py,span}=layer;
+  const [x,y]=xy(tip,jointAt(layers,span.to,span.point));
+  const [u,v]=xy(parent.inverse(),[x,y]);
+  if(!Number.isFinite(u+v))return parent;
+  const dx=span.end[0]-px,dy=span.end[1]-py;
+  const ratio=Math.hypot(u-px,v-py)/Math.hypot(dx,dy);
+  const angle=(a,b)=>Math.atan2(b,a)*180/Math.PI;
+  return parent.translate(px,py).rotate(angle(u-px,v-py)).scale(ratio,1)
+    .rotate(-angle(dx,dy)).translate(-px,-py);
 }
