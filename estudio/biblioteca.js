@@ -41,4 +41,8 @@ function montar(host,input='lume'){
   mounted.set(host,output);
   return output;
 }
-window.MotorMascotes=Object.freeze({criar,montar,galeria});
+window.MotorMascotes=Object.freeze({
+  criar,montar,galeria,sugerir:suggest,compor:compose,trilha:movementTrack,
+  movimentos:()=>Object.keys(recipes),
+  validar(p){validateProject(clone(p));return true}
+});

@@ -1,0 +1,17 @@
+{
+  "source":"lume",
+  "scenes":[
+    {"event":"Consultar agenda","action":"schedule"},
+    {"event":"Reserva feita","action":"confirmed"},
+    {"event":"Horário ocupado","action":"conflict"}
+  ],
+  "machine":{
+    "initial":"pronto",
+    "states":{
+      "pronto":{"on":{"consultar":"esperando"}},
+      "esperando":{"event":"Consultar agenda","on":{"sucesso":"feito","falha":"ocupado","cancelar":"pronto"}},
+      "feito":{"event":"Reserva feita","after":"pronto","on":{"consultar":"esperando"}},
+      "ocupado":{"event":"Horário ocupado","after":"pronto","on":{"consultar":"esperando"}}
+    }
+  }
+}

@@ -11,6 +11,40 @@ Crie animações em camadas e faça um personagem reagir ao que acontece na sua 
 
 [Guia de animação](LEIA-ME.md) · [API JavaScript](MOTOR.md) · [Planejamento de gestos](contexto/ADAPTAR.md) · [Exemplos](exemplos/)
 
+## Animar com um agente
+
+A [skill animar-mascote](.agents/skills/animar-mascote/SKILL.md) ensina o agente a identificar o contexto do produto, planejar uma ação, organizar as partes do personagem, gerar o movimento e revisar as poses. O agente pode usar uma cópia local deste repositório. A arte do trabalho fica no ambiente de execução.
+
+> Use $animar-mascote com o SVG que anexei. Crie uma reação de espera, outra de sucesso e outra de erro para o meu aplicativo. Preserve a silhueta. Revise o contato e as transições. Entregue o HTML transparente, o arquivo do Estúdio e uma folha de poses.
+
+### Fazer um primeiro teste
+
+Na raiz da cópia local, com Python 3.10 ou posterior, execute os comandos abaixo. Se já usa o Chromium do sistema, defina `CHROMIUM` e pule a instalação desse navegador.
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/exemplo.json --out .qa/pingo
+```
+
+Abra `.qa/pingo/player.html` para assistir e `.qa/pingo/estudio.html` para editar. Confira as poses em `poses-01.jpg`. A [ficha de entrada](.agents/skills/animar-mascote/references/ficha.md) descreve os campos, opções de exportação e limites. Use a ficha [estados.json](.agents/skills/animar-mascote/assets/estados.json) para testar o Lume com a [API de sinais](MOTOR.md#estados-e-sinais).
+
+### Compartilhar a skill com outro agente
+
+```sh
+python .agents/skills/animar-mascote/scripts/empacotar.py .qa/animar-mascote.zip
+```
+
+O ZIP inclui o editor offline, instruções e exemplos. Extraia a pasta `animar-mascote` no diretório de skills do agente. Em um projeto do Codex, use `.agents/skills/`. Se o agente não tiver descoberta de skills, peça que leia o `SKILL.md` extraído e execute o script localmente. Instale as dependências do `requirements.txt` da skill. Agentes sem execução de código podem preparar o roteiro e a ficha.
+
+## Recursos da versão 2
+
+- Em **Movimentos → Criar pelo contexto**, descreva um evento, confira a sugestão e escolha a peça e o objeto. Há 17 movimentos e nove modelos de reação. A sugestão usa regras locais e os nomes das partes existentes.
+- Em **Configurar camadas → Hierarquia e física**, escolha uma peça, indique a camada a acompanhar e ajuste a mola. Esse painel aparece no Pingo e em arte importada.
+- Em **Criar gesto → Curvas e comparação**, ajuste a curva até a próxima pose, veja as poses vizinhas, copie e inverta uma trilha ou marque um impacto.
+- Em **Ajustar tempo e intensidade**, mude o número de partículas, a direção, a gravidade, a velocidade e a duração. Os oito efeitos incluem vento, água, poeira, pó colorido e fogos.
+- Os projetos continuam usando o JSON de versão 1 com campos opcionais. Esta versão lê projetos anteriores e aceita até 128 camadas SVG e 256 eventos.
+
 ## Primeiros passos
 
 No GitHub, clique em **Code → Download ZIP** e extraia o conteúdo. Abra um dos arquivos abaixo na pasta extraída. O GitHub exibe o código dos arquivos HTML quando você clica neles no repositório.
@@ -36,7 +70,7 @@ No GitHub, clique em **Code → Download ZIP** e extraia o conteúdo. Abra um do
 ### Anime seu próprio mascote
 
 1. Escolha um gesto que faça sentido para o personagem. No Pingo, por exemplo, a folha gira na junção com o caule quando recebe uma gota.
-2. Clique em **Importar mascote**. Use um SVG simples com até 24 grupos no nível principal ou até 10 imagens PNG, WebP ou JPG alinhadas no mesmo tamanho, do fundo para a frente. Uma única imagem achatada se move inteira.
+2. Clique em **Importar mascote**. Use um SVG simples com até 128 grupos no nível principal ou até 10 imagens PNG, WebP ou JPG alinhadas no mesmo tamanho, do fundo para a frente. Uma única imagem achatada se move inteira.
 3. Em **Configurar camadas**, indique quais peças representam os olhos, a boca e a parte que acompanha o impulso. Veja o [SVG em camadas do Pingo](estudio/pingo/pingo.svg).
 4. Em **Criar gesto**, escolha uma parte e ajuste o centro de rotação. Use **Gerar poses** ou mova a peça diretamente no palco em instantes diferentes. Repita para as outras partes e clique em **Salvar gesto e adicionar à sequência**.
 5. No lápis ao lado de **Testar eventos**, associe cada evento a um gesto. Escolha a reação ao toque e se o personagem deve começar em repouso.
@@ -56,6 +90,8 @@ Para colocar um SVG em uma página, use uma imagem externa. Assim os identificad
 ```html
 <img src="./exemplos/pingo-animado.svg" width="280" alt="O Pingo recebe água e floresce">
 ```
+
+O executor da skill também gera **MP4** e **WebM transparente** com FFmpeg. Acrescente `--media mp4 webm --fps 60` ao comando de geração. Para Lottie, use `--media lottie --fps 24`. Essa exportação embute uma imagem PNG por quadro e pode ficar grande. Para edição em camadas, use o JSON do Estúdio.
 
 ## Conecte o mascote à sua aplicação
 
@@ -118,6 +154,7 @@ python testar.py
 python estudio/testar.py
 python estudio/testar_motor.py
 python estudio/testar_galeria.py
+python estudio/testar_v2.py
 ```
 
 Se já tiver Chromium instalado, defina a variável de ambiente `CHROMIUM` com o caminho do executável.

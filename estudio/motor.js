@@ -27,8 +27,10 @@ function interpolate(points,t) {
     return l*r>0?2*l*r/(l+r):0;
   }
   const result={};
+  const progress=a.curve?bezierTime(u,a.curve):null;
   for(const key of ['x','y','angle','scale','alpha','sx','sy','reveal']) {
     if(a[key]==null&&b[key]==null)continue;
+    if(progress!=null){result[key]=value(a,key)+(value(b,key)-value(a,key))*progress;continue}
     result[key]=value(a,key)+(value(b,key)-value(a,key))*smooth(u)
       +span*u*(1-u)*((1-u)*tangent(next-1,key)-u*tangent(next,key));
   }
@@ -42,7 +44,8 @@ const axes={
 function reaction(project,index){
   const event=project.events?.[index];
   if(!event)return;
-  return project.custom.find(s=>s.action===event.action)||event.shot;
+  const shot=project.custom.find(s=>s.action===event.action)||event.shot;
+  return event.settings?{...shot,...event.settings}:shot;
 }
 function engine(stage,project,art,recording=false) {
   const kind=project.kind;
@@ -95,7 +98,7 @@ function engine(stage,project,art,recording=false) {
   // The parent follows ground contact. Artwork retains its own tracks and pivots.
   const root=element('g',nodes.animal.parentNode,{'data-channel':'body'});
   nodes.animal.before(root);root.append(nodes.animal);
-  const drawFX=effects(svg,element);
+  const drawFX=effects(svg,element,recording,project.clips);
   let lastBody=null,carry=null,bookState=0,bookFrom=0,carryTime=0;
 
   const blush=svg.querySelector('.blush'),mouth=svg.querySelector('.mouth-pose');
@@ -106,7 +109,7 @@ function engine(stage,project,art,recording=false) {
     const body=channel==='body';
     if(reduced.matches)return false;
     if(typeof id!=='string'||!validMotion(options)||!Object.hasOwn(body?bodyNames:fxNames,id)||id==='auto')return false;
-    const plan=motionPlan({action:'pulse',duration:1.32,motion:{...options,[channel]:id}});
+    const plan=motionPlan({action:'pulse',duration:Math.max(1.32,.1+(options.lifetime||0)/100),motion:{...options,[channel]:id}});
     plan.at=.1;
     const cue={plan,age:0};
     if(body){
@@ -120,6 +123,9 @@ function engine(stage,project,art,recording=false) {
   const original=new Map();
   for(const node of Object.values(nodes))original.set(node,[node.getAttribute('transform')||'',node.getAttribute('opacity')??'1']);
   const parts=kind==='custom'?Object.fromEntries([['animal',['Conjunto',320,215]],...project.layers.map((l,i)=>['part'+i,[l.name,l.px,l.py]])]):axes[kind];
+  const layers=kind==='custom'?project.layers:[];
+  const order=rigOrder(layers);
+  const world={},visibility={};
   let targetX=0,targetY=0,x=0,y=0,clock=0;
   let prevAction,lastT=0,transition=1,prior=[],last=[],lastTracks={};
   const reduced=recording?{matches:false}:matchMedia('(prefers-reduced-motion: reduce)');
@@ -385,6 +391,7 @@ function engine(stage,project,art,recording=false) {
     fade(shadow,kind==='custom'&&!project.shadow?0:.135+(dy+physical.y)*.0015);
     const fx=liveFX?.plan||plan;
     drawFX(fx,liveFX?sampleMotion(fx,liveFX.age).fxT:timeline.fxT,reduced.matches?0:1);
+    const local={};
     for(const [key,[label,px,py]] of Object.entries(parts)){
       let lookAt='';
       if(key===project.gaze&&kind==='custom'){
@@ -409,8 +416,7 @@ function engine(stage,project,art,recording=false) {
           current.sx??100,current.sy??100,current.reveal??layer.reveal??100);
         if(cuts.has(key))transform(cuts.get(key),translate(320+layer.curtain*(.5-shown/100),0));
         const scale=' scale('+number(size*sx/10000)+' '+number(size*sy/10000)+')';
-        transform(nodes[key],lookAt+translate(tx,ty)+translate(cx,cy)+rotate(angle)+scale+translate(-cx,-cy));
-        fade(nodes[key],alpha/100);
+        local[key]={tx,ty,cx,cy,angle,scale,lookAt,alpha:alpha/100};
         continue;
       }
       if(!custom?.[key]){
@@ -429,6 +435,23 @@ function engine(stage,project,art,recording=false) {
       transform(group,lookAt+translate(pose.x,pose.y)+translate(ax,ay)+rotate(pose.angle)+' scale('+factor+')'+translate(-ax,-ay)+original.get(group)[0]);
       fade(group,pose.alpha/100);
     }
+    // Preserve z-order even when the parent is painted later in the file.
+    for(const i of order){
+      const key='part'+i,layer=layers[i],parent=layer.parent;
+      const {tx,ty,cx,cy,angle,scale,lookAt,alpha}=local[key];
+      visibility[key]=clamp(alpha)*(parent?visibility[parent]:1);
+      fade(nodes[key],visibility[key]);
+      if(!visibility[key])continue;
+      const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
+      const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
+      world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
+        translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
+      transform(nodes[key],world[key]);
+    }
   }
-  return {render,parts,svg,clear,pulse,focus};
+  function dragSpace(key){
+    const parent=layers[+key.slice(4)]?.parent;
+    return (parent?nodes[parent]:key.startsWith('part')?nodes.animal:svg).getScreenCTM().inverse();
+  }
+  return {render,parts,svg,clear,pulse,focus,dragSpace};
 }
