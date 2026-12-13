@@ -123,6 +123,14 @@ A [skill `animar-mascote`](.agents/skills/animar-mascote/SKILL.md) orienta o age
 
 > Use $animar-mascote com o SVG anexo. O mascote do meu app de leitura é um marcador de página. Anime três momentos. Ele procura a última página lida, espera a sincronização e comemora uma meta. Preserve a silhueta e confira se a ponta continua presa ao livro. Entregue o HTML transparente, o projeto editável e uma folha de poses.
 
+### Continue em outra conversa
+
+A versão 2.1 inclui um [roteiro de direção](.agents/skills/animar-mascote/references/direcao.md), uma [cena desenhada por camada](.agents/skills/animar-mascote/assets/direcao.json) e um [exemplo de integração com HTML](.agents/skills/animar-mascote/assets/interacao.html). O aplicativo usa o mesmo instante para animar a flor e posicionar um indicador na tela.
+
+Ao retomar um trabalho, leve o **projeto aprovado**, o **registro de direção** e os **fontes da interação**. A ficha aceita notas em `direction`. O executor guarda essas notas em `retomada.json`. Mantenha esse arquivo ao lado de `projeto.json` e use-o como ficha para reproduzir a versão aprovada. Em uma conversa com execução de código que não tenha acesso à sua instalação, anexe também o ZIP portátil descrito abaixo. Uma forma de começar é pedir o seguinte.
+
+> Leia animar-mascote/SKILL.md e references/direcao.md. Confira primeiro a pose neutra e a ação com o contato mais difícil. Use as referências anexas, desenhe as trilhas por camada, teste a interação no tamanho real e revise o movimento a 60 fps. Entregue a prévia, o projeto e os arquivos para retomar o trabalho.
+
 ### Instale com npx
 
 No computador onde usa o Codex, abra o terminal e execute o comando abaixo. Você precisa de **Node.js 18+ com npx**, **Git**, **Python 3.10+ com venv e pip** e internet na instalação.
@@ -156,6 +164,17 @@ python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mas
 ```
 
 Abra **`.qa/pingo/player.html`** para ver o Pingo sentir a brisa, receber água e florescer. Na mesma pasta, `estudio.html` abre o projeto para edição e `poses-01.jpg` mostra sete instantes de cada cena.
+
+### Experimente uma interação do início ao fim
+
+Na raiz do repositório, gere a cena e coloque o HTML de demonstração ao lado do componente.
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/direcao.json --out .qa/rega --fps 60 --review-motion
+cp .agents/skills/animar-mascote/assets/interacao.html .qa/rega/
+```
+
+Abra `.qa/rega/interacao.html`. Toque em **Regar agora**. Veja a folha ceder e o indicador acompanhar a flor. Em `detalhes-01-01.jpg`, cada linha mostra dois quadros antes e depois de um instante de interesse. Confira o [relatório de movimento](.agents/skills/animar-mascote/references/ficha.md#revisão-de-movimento) antes de ajustar os tempos.
 
 <details>
 <summary><strong>Testar mãos, pés e objetos a 60 quadros por segundo</strong></summary>
@@ -229,6 +248,7 @@ python estudio/testar_galeria.py
 python estudio/testar_v2.py
 python estudio/testar_contatos.py
 python estudio/testar_maos.py
+python estudio/testar_direcao.py
 ```
 
 </details>

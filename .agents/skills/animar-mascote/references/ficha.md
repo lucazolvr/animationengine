@@ -113,3 +113,15 @@ Na raiz da ficha, liste em `connected` pelo menos duas camadas distintas que for
 `player.html` inclui a animação transparente e sua API. `estudio.html` abre a edição. `projeto.json` permite reimportar. `animacao.svg` tem CSS animado e limite de 180 s por sequência. Divida cenas maiores. `poses-*.jpg` e `revisao.json` cobrem sete instantes por cena. Bordas consideram pixels com alfa acima de 12/255. Revise também os demais instantes quando houver movimentos rápidos.
 
 `--scale` aceita 1, 2 e 3 para vídeos e Lottie. `--fps` aceita 12, 24, 25, 30 e 60. O WebM usa VP9 com alfa, dependente do reprodutor. MP4 usa H.264 com fundo claro. Lottie usa uma camada de imagem por quadro, com os PNGs no próprio JSON. Para preservar curvas editáveis, guarde sempre o JSON do Estúdio. Para arquivos menores, priorize SVG e HTML.
+
+## Revisão de movimento
+
+O modo `"authored":true` cria uma cena com trilhas explícitas, sem modelo, marcador automático, giro, movimento de olhar ou efeito sugerido. Requer `tracks`, aceita `markers`, `pins`, `checks`, `motion`, `mood` e `look`. Não combine com `action`, `template`, `movement` ou `prop`. Os vínculos e canais faciais configurados no projeto continuam ativos. Para Lume e Pipa use as chaves de `axes` exibidas por `--inspect`. Para um projeto em camadas use os nomes exatos ou IDs.
+
+`--review-motion` acrescenta `movimento.json` e folhas `detalhes-*.jpg`. O executor divide cada cena em `ceil(duração × fps / velocidade)` intervalos e inclui os dois extremos. Cada linha mostra o instante central e dois passos de cada lado, limitados à cena. Há linhas para marcadores, limites de contatos, maior mudança e primeiro problema de enquadramento.
+
+- `bordas` e `vazios` usam o canal alfa acima de 12. Os números dos quadros começam em zero. Uma saída proposital também aparece.
+- `maior_mudanca`, `retorno_px` e `emenda_px` contam pixels com diferença acima de 12 em algum canal RGB sobre fundo claro. Medem, respectivamente, um par consecutivo, início contra fim e fim contra início da próxima cena. A última emenda só existe em sequências repetidas. São pistas para inspeção. Um corte deliberado pode ter muitos pixels diferentes.
+- A comparação de 13 miniaturas identifica cópias visuais exatas em tempo normalizado. Animações parecidas ainda pedem julgamento. Esta análise mede o palco renderizado. Verifique a composição HTML e os arquivos finais à parte.
+
+O arquivo `componente.js` acompanha cada exportação da skill. O [roteiro de integração](direcao.md) mostra como controlar o tempo e obter posições na página.

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pingo · Diário de jardim</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5ed;color:#1c4233;min-height:100svh;display:grid;place-items:center;font-family:system-ui,sans-serif}
+main{width:min(94vw,660px);text-align:center;padding:32px 0}
+small{letter-spacing:.18em;font-size:12px;font-weight:700;color:#527651}
+h1{font:normal clamp(36px,7vw,56px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:14px 0 0}
+#planta{width:100%;aspect-ratio:640/430}
+#selo{position:fixed;pointer-events:none;border-radius:99px;padding:7px 11px;background:#174e3d;color:white;font-size:14px;font-weight:bold;box-shadow:0 6px 16px #224d3120;left:0;top:0;opacity:0}
+#regar{display:inline-flex;align-items:center;gap:9px;font:650 16px system-ui;padding:13px 23px;border-radius:32px;border:none;background:#1e644c;color:white;cursor:pointer}
+#regar:hover{background:#113d30}
+#estado{margin:12px 0;color:#536b5c;font-size:15px}
+</style>
+<main><small>DIÁRIO DE JARDIM</small>
+<h1>Um gole pro Pingo</h1>
+<div id="planta"></div><span id="selo" aria-hidden="true">+1</span>
+<button id="regar"><svg width="17" height="21" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 1Q15 10 15 14A7 7 0 0 1 1 14Q1 10 8 1Z" fill="#b0ecff"/></svg>Regar agora</button>
+<p id="estado" role="status">Toque para simular a rega.</p></main>
+<script src="componente.js"></script>
+<script>
+const planta=document.querySelector('#planta'),selo=document.querySelector('#selo');
+const pingo=MascoteExportado.montar(planta);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const estado=document.querySelector('#estado'),regar=document.querySelector('#regar');
+let frame=0, inicio=0, registrou=false;
+function mostrar(t){
+  pingo.pose('Primeira rega',t);
+  // O DOM recebe o mesmo tempo da flor e a posição já transformada na janela.
+  const ponto=pingo.ponto('Flor');
+  const u=Math.max(0,Math.min(1,(t-.45)/.4));
+  const tamanho=Math.min(planta.clientWidth/640,1.1);
+  selo.style.opacity=Math.min(1,Math.sin(Math.PI*u)*2);
+  selo.style.transform='translate('+(ponto.x+39*tamanho)+'px,'+
+    (ponto.y-(30+44*u)*tamanho)+'px) translateY(-50%)';
+  if(t>=.38&&!registrou){
+    registrou=true;
+    estado.textContent='Rega registrada nesta demonstração.';
+    regar.lastChild.textContent='Repetir';
+  }
+}
+function avancar(agora){
+  const t=reduced.matches?1:Math.min(1,(agora-inicio)/2400);
+  mostrar(t);
+  if(t<1)frame=requestAnimationFrame(avancar);
+}
+function rega(){
+  cancelAnimationFrame(frame);
+  inicio=performance.now();
+  avancar(inicio);
+}
+planta.addEventListener('click',rega);
+regar.addEventListener('click',rega);
+mostrar(0);
+</script>
+</html>

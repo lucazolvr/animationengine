@@ -183,3 +183,23 @@ A validação detecta referências quebradas, ciclos e apoios conflitantes. O ex
 Em projetos com dedos separados, `layers[i].basis` orienta os eixos de escala segundo a direção de repouso da peça. Um segundo contato `axis: {point: [304,195], at: [304,195]}` dentro de um item de `clip.pins` faz a mão acompanhar também o giro e a escala do objeto. A correção acontece ao redor do primeiro ponto e a pose corrigida serve de partida se outro evento interromper o gesto.
 
 A ficha aceita `hands` por projeto e `grip` por contato. O editor e a biblioteca conferem a anatomia declarada e a ordem das camadas. As medições por quadro e por pixel são feitas pelo executor da skill. Consulte o [guia com o exemplo do cartão](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas). O SVG mantém amostras sincronizadas de 60 Hz para os dedos e os pontos de contato.
+
+## Coordenar um gesto com a interface
+
+A partir da versão 2.1, chame `pose(nome, t)` para desenhar um instante e pausar a reprodução. O tempo é normalizado entre 0 e 1. A primeira cena com o nome indicado é usada. Nomes desconhecidos e tempos inválidos retornam `false`. Com `continuar()`, a sequência volta a avançar do ponto selecionado. Ao usar um relógio externo, trate a preferência de movimento reduzido no código da página.
+
+```js
+const ator = MascoteExportado.montar(document.querySelector('#planta'))
+ator.pose('Primeira rega', 0.59)
+const flor = ator.ponto('Flor')
+if (flor) {
+  const selo = document.querySelector('#selo')
+  selo.style.position = 'fixed'
+  selo.style.left = flor.x + 'px'
+  selo.style.top = flor.y + 'px'
+}
+```
+
+Carregue antes o arquivo `componente.js` gerado pela skill com a [ficha do exemplo](.agents/skills/animar-mascote/assets/direcao.json). A biblioteca completa oferece os mesmos métodos em `MotorMascotes.montar(elemento, projeto)`.
+
+`ponto(nome, x, y, espaco)` usa o pivô da camada quando faltam coordenadas. Aceita o ID ou nome único e retorna `null` se não encontrar a peça. `tela` é o padrão, em pixels CSS relativos à janela. Use `palco` para coordenadas no SVG. Consulte o [exemplo responsivo](.agents/skills/animar-mascote/assets/interacao.html) para coordenar uma animação inteira.

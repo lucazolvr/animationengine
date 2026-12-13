@@ -150,6 +150,11 @@ def create(page, brief, base):
           if(plan.target&&plan.target!=='animal')plan.target=resolve(plan.target);
           if(plan.prop)plan.prop=resolve(plan.prop);
           let c;
+          if(scene.authored!==undefined&&typeof scene.authored!=='boolean')
+            throw Error('authored precisa ser booleano.');
+          if(scene.authored&&(scene.action||scene.template||scene.movement||scene.prop||
+            !Object.keys(scene.tracks||{}).length))
+            throw Error('Use authored com tracks explícitas, sem action, template, movement ou prop.');
           if(scene.action){
             if(scene.pins||scene.checks)throw Error('Configure contatos na coreografia original.');
             const src=available.find(v=>v.action===scene.action);
@@ -157,9 +162,18 @@ def create(page, brief, base):
             c=clone(src);
             for(const k of ['mood','look','duration','motion'])if(k in scene)c[k]=scene[k];
           }else{
-            c=compose(p,plan);
+            if(scene.authored){
+              // Use only the artist's channels. A template otherwise adds gaze,
+              // movement, effects and an unrelated action marker at 32%.
+              let n=1;
+              while(p.custom.some(item=>item.action==='auto-'+n))n++;
+              c={name:scene.event,action:'auto-'+n,duration:scene.duration??2.4,
+                mood:scene.mood??'free',look:scene.look??'front',pivots:{},tracks:{},markers:[],
+                motion:{body:'off',fx:'off',...scene.motion}};
+            }else c=compose(p,plan);
             for(const [layer,points] of Object.entries(scene.tracks||{})){
-              const key=layer==='animal'?layer:resolve(layer);
+              const key=layer==='animal'||(p.kind!=='custom'&&Object.hasOwn(axes[p.kind],layer))
+                ?layer:resolve(layer);
               c.tracks[key]=points.map(pt=>({...basePose(),...pt}));
             }
             for(const k of ['pins','checks'])if(k in scene){
@@ -216,8 +230,8 @@ def renderer(page, project, width, height):
       const canvas=document.createElement('canvas');
       canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
       draw.svg.setAttribute('width',w);draw.svg.setAttribute('height',h);
-      window.sample=async(sec)=>{
-        const {shot,t}=shotAt(sec);
+      window.sample=async(sec,index)=>{
+        const {shot,t}=index===undefined?shotAt(sec):{shot:p.clips[index],t:sec};
         draw.render(shot,t,0,true);
         const img=new Image();
         img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(draw.svg));
@@ -232,7 +246,6 @@ def review(page, project, out):
     # One row per scene, including anticipation and recovery.
     shots = project['clips']
     frames = [0, .14, .32, .50, .68, .86, 1]
-    start = 0
     changes = []
     for i, shot in enumerate(shots):
         if i % 10 == 0:
@@ -242,8 +255,7 @@ def review(page, project, out):
         unique = set()
         edges = []
         for j, t in enumerate(frames):
-            at = start + shot['duration'] * min(.999999, t)
-            png = page.evaluate('t=>sample(t)', at)
+            png = page.evaluate('([t,i])=>sample(t,i)', [t,i])
             unique.add(png)
             im = Image.open(io.BytesIO(base64.b64decode(png))).convert('RGBA')
             box = im.getchannel('A').point(lambda alpha: 255 if alpha>12 else 0).getbbox()
@@ -252,7 +264,6 @@ def review(page, project, out):
             im.thumbnail((192, 130))
             sheet.paste(im, (j*194, y+24), im)
         changes.append(dict(cena=shot['name'], poses_distintas=len(unique), bordas=edges))
-        start += shot['duration']
         if i % 10 == 9 or i == len(shots)-1:
             sheet.save(out / f'poses-{1+i//10:02}.jpg', quality=92)
     return changes
@@ -308,6 +319,8 @@ def main():
     args.add_argument('--fps',type=int,default=30,choices=[12,24,25,30,60])
     args.add_argument('--scale',type=int,default=1,choices=[1,2,3])
     args.add_argument('--media',nargs='+',choices=['mp4','webm','lottie'],default=[])
+    args.add_argument('--review-motion',action='store_true',
+                      help='Revisar todos os quadros, emendas e marcadores em movimento.json')
     args.add_argument('--strict-contacts',action='store_true',help='Falhar se um vínculo ou contato declarado estiver fora da tolerância')
     args.add_argument('--inspect',action='store_true',help='Listar as camadas, movimentos e ações disponíveis')
     args.add_argument('--force',action='store_true',help='Autorizar sobrescrita dos arquivos de mesmo nome')
@@ -318,7 +331,7 @@ def main():
     if not opt.inspect and not opt.out:
         args.error('Informe --out para gerar os arquivos.')
     if opt.inspect:
-        brief = {k:v for k,v in brief.items() if k in ('source','autoRig')}
+        brief = {k:v for k,v in brief.items() if k in ('source','autoRig','rig','gaze','mouth','follow')}
     if not opt.studio.is_file():
         args.error('Informe o estudio.html confiável do pacote com --studio.')
     editor = read(opt.studio)
@@ -333,7 +346,10 @@ def main():
         page.set_content(editor)
         project = create(page,brief,opt.brief.parent)
         if opt.inspect:
-            print(dump({'layers':project['layers'],'actions':page.evaluate(
+            print(dump({'layers':project['layers'], 'gaze':project.get('gaze'),
+                'mouth':project.get('mouth'), 'follow':project.get('follow'),
+                'axes':page.evaluate('k=>axes[k]||{}',project['kind']),
+                'actions':page.evaluate(
                 'p=>[...gestures[p.kind].map(clipFrom),...p.custom].map(s=>[s.action,s.name])',project),
                 'movements':page.evaluate('Object.keys(recipes)'),'templates':page.evaluate('library.map(r=>r[0])')}))
             return
@@ -347,7 +363,16 @@ def main():
             raise RuntimeError('Contatos ausentes ou fora da tolerância. Consulte contatos.json.')
         encoded = dump(project)
         (out/'projeto.json').write_text(encoded,encoding='utf8')
+        # Reload the actual finished timeline without recomposing suggestions.
+        # The optional private notes travel with the project, never in the player.
+        resume = {'source':'projeto.json','direction':brief.get('direction', {})}
+        (out/'retomada.json').write_text(json.dumps(resume,ensure_ascii=False,indent=2),encoding='utf8')
         (out/'player.html').write_text(page.evaluate('playerHTML()'),encoding='utf8')
+        # The same renderer as the player, restricted to the current project's art.
+        script = page.evaluate(r"""()=> $('motor').textContent+'\n'+runPlayer.toString()+
+            '\nconst data='+encode(project)+',art='+encode(artFor(project))+';'""")
+        wrapper = read(HERE/'assets/componente.js')
+        (out/'componente.js').write_text(wrapper.replace('/*__MOTOR__*/',script),encoding='utf8')
         init = 'switchTo(Number.isInteger(initial)?initial:1);'
         if init not in editor:
             raise RuntimeError('Versão do Estúdio incompatível.')
@@ -365,6 +390,12 @@ def main():
             print('SVG omitido por exceder 180 segundos.',file=sys.stderr)
         report=review(page,project,out)
         (out/'revisao.json').write_text(dump(report),encoding='utf8')
+        if opt.review_motion:
+            from movimento import analyze
+            motion = analyze(page,project,out,opt.fps)
+            (out/'movimento.json').write_text(dump(motion),encoding='utf8')
+            for warning in motion['avisos']:
+                print(warning,file=sys.stderr)
         if opt.media:
             movie(page,project,out,set(opt.media),opt.fps,width,height)
         if errors:
