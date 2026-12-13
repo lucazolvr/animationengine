@@ -1,0 +1,34 @@
+{
+  "source":"pingo",
+  "context":"Diário de jardim. A flor reage à primeira rega do dia.",
+  "direction":{
+    "identidade":"Vaso terracota, dois olhos escuros e pétalas claras. A base sustenta o peso.",
+    "intencao":"Perceber a água, receber a gota na folha e abrir a flor.",
+    "contato":"A folha esquerda cede depois da gota. O selo da página segue o centro da flor.",
+    "limite":"A interface simula um registro local. Repetir o gesto não soma outra rega."
+  },
+  "loop":false, "startIdle":true, "tap":0,
+  "gaze":"", "mouth":"",
+  "rig":{
+    "Caule":{"parent":"Vaso"},
+    "Flor":{"parent":"Caule"},
+    "Folha esquerda":{"parent":"Caule"},
+    "Folha direita":{"parent":"Caule"},
+    "Olhos":{"parent":"Vaso"},
+    "Boca":{"parent":"Vaso"}
+  },
+  "scenes":[{
+    "event":"Primeira rega","authored":true,"duration":2.4,
+    "markers":[{"name":"Olhar","t":0.075},{"name":"Gota na folha","t":0.38},{"name":"Flor aberta","t":0.59},{"name":"Repouso","t":0.92}],
+    "tracks":{
+      "Gotas":[{"t":0,"alpha":0},{"t":0.06,"alpha":0,"y":-32},{"t":0.13,"y":-16},{"t":0.29,"y":16},{"t":0.38,"y":57},{"t":0.42,"y":70,"scale":62,"alpha":0},{"t":1,"alpha":0}],
+      "Olhos":[{"t":0},{"t":0.075,"x":-5,"y":-6},{"t":0.32,"x":-6,"y":-4},{"t":0.36,"x":-6,"y":-3},{"t":0.385,"sy":8},{"t":0.41,"sy":8},{"t":0.445,"sy":112,"y":-3},{"t":0.59,"y":-6},{"t":0.75},{"t":0.8,"sy":8},{"t":0.84},{"t":1}],
+      "Vaso":[{"t":0},{"t":0.11},{"t":0.23,"angle":-3},{"t":0.38,"angle":-4},{"t":0.43,"sx":105,"sy":91},{"t":0.54,"sx":97,"sy":105},{"t":0.64,"sx":102,"sy":98},{"t":0.74},{"t":1}],
+      "Caule":[{"t":0},{"t":0.14},{"t":0.32,"angle":-5},{"t":0.405,"angle":-10},{"t":0.56,"angle":7},{"t":0.7,"angle":-3},{"t":0.83,"angle":1},{"t":0.93},{"t":1}],
+      "Folha esquerda":[{"t":0},{"t":0.16},{"t":0.32,"angle":18},{"t":0.38,"angle":18},{"t":0.425,"angle":-18},{"t":0.57,"angle":10},{"t":0.71,"angle":-4},{"t":0.87},{"t":1}],
+      "Folha direita":[{"t":0},{"t":0.41},{"t":0.49,"angle":14},{"t":0.59,"angle":-17},{"t":0.74,"angle":5},{"t":0.9},{"t":1}],
+      "Flor":[{"t":0},{"t":0.32,"angle":5},{"t":0.46,"angle":-8,"scale":83},{"t":0.59,"angle":22,"scale":129},{"t":0.7,"angle":-4,"scale":103},{"t":0.81,"angle":3,"scale":110},{"t":0.95},{"t":1}],
+      "Boca":[{"t":0},{"t":0.32},{"t":0.39,"sx":53,"sy":135},{"t":0.57,"sx":126,"sy":119},{"t":0.85},{"t":1}]
+    }
+  }]
+}

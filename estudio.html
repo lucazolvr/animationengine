@@ -2948,6 +2948,31 @@ function runPlayer(project,art,target){
       if(!shot)return false;
       start(0,liveShot(project,shot));return true;
     },
+    // External choreography owns the clock until the next play or event.
+    pose(nome,t){
+      if(disposed||!bounded(t,0,1))return false;
+      const i=project.clips.findIndex(c=>c.name===nome);
+      if(i<0)return false;
+      start(i);paused=true;playing=false;
+      const clip=project.clips[i];
+      time=clip.duration*t;
+      player.render(clip,t,0,true);
+      return true;
+    },
+    ponto(nome,x,y,espaco='tela'){
+      if(disposed||!['tela','palco'].includes(espaco))return null;
+      const ids=Object.hasOwn(player.parts,nome)?[nome]:
+        Object.keys(player.parts).filter(id=>player.parts[id][0]===nome);
+      if(ids.length!==1)return null;
+      const id=ids[0],[,px,py]=player.parts[id],svg=player.svg;
+      const node=svg.querySelector('#'+CSS.escape(id));
+      if(!node?.isConnected)return null;
+      const matrix=node.getScreenCTM(),root=svg.getScreenCTM();
+      if(!matrix||!root)return null;
+      const coord=new DOMPoint(x??px,y??py).matrixTransform(
+        espaco==='palco'?root.inverse().multiply(matrix):matrix);
+      return Number.isFinite(coord.x+coord.y)?{x:coord.x,y:coord.y}:null;
+    },
     cenas:()=>project.clips.map(c=>c.name),
     reagir(nome){
       const clip=project.clips.find(c=>c.name===nome);

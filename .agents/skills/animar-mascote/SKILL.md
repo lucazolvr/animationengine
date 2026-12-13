@@ -7,6 +7,8 @@ description: Crie, anime, revise ou exporte um mascote de produto com o Estúdio
 
 Entregue um projeto editável e uma prévia que a pessoa possa abrir. Preserve os sinais visuais que identificam o personagem. Adapte o gesto ao que está acontecendo no produto.
 
+**Em uma conversa nova**, leia [Direção, atuação e integração](references/direcao.md) antes de desenhar. Para criar, refinar ou integrar, siga o roteiro até a revisão. Consulte a última arte aprovada e o arquivo de direção do projeto, se existirem. Na ausência deles, monte o registro mínimo com o material recebido. Salve as decisões em `direction` na ficha. Para retomar, leia as notas de `retomada.json` e use o `projeto.json` correspondente. O exemplo do instalador só comprova que o ambiente funciona.
+
 ## 1. Entenda o pedido
 
 - Identifique a arte autorizada, o objetivo da animação, os eventos reais do produto, a quantidade de variações e os formatos solicitados. Use o material já fornecido. Se houver um site, consulte o conteúdo relevante e registre o que observou. Diferencie fatos, propostas e limitações.
@@ -62,10 +64,12 @@ python scripts/animar.py assets/pegada.json --out /tmp/revisao-pegada --fps 60 -
 
 ## 4. Gere e refine
 
+Para uma animação nova, faça primeiro uma cena completa com o contato mais difícil. Use [a primeira rega](assets/direcao.json) como exemplo de tempos, sobreposição e retorno. Escolha as trajetórias para a anatomia atual. Use `authored: true` para controlar todas as trilhas e evitar uma sugestão automática sobreposta. Em páginas, entregue a interação com os elementos funcionais. Use [o componente e o relógio compartilhado](references/direcao.md#4-sincronize-o-personagem-e-o-elemento-da-página).
+
 Crie a ficha com os eventos combinados. Use a sugestão do motor como primeira versão e desenhe trajetórias próprias para os contatos importantes. Dê nomes claros às camadas. Edite `tracks` para sincronizar duas peças no mesmo tempo normalizado. Use o mínimo de partículas que ajude a ação a ser entendida.
 
 ```sh
-python scripts/animar.py /caminho/ficha.json --out /caminho/tomada-01
+python scripts/animar.py /caminho/ficha.json --out /caminho/tomada-01 --fps 60 --review-motion
 ```
 
 Se estiver validando a instalação, use `assets/exemplo.json`. Para renderizar vídeo, acrescente `--media mp4 webm --fps 60`. Para Lottie, prefira um trecho curto, `--media lottie --fps 24`, e informe que se trata de PNGs embutidos. Use nova pasta por revisão. Reutilize `--force` apenas em saídas descartáveis que você gerou.
@@ -73,10 +77,10 @@ Se estiver validando a instalação, use `assets/exemplo.json`. Para renderizar 
 ## 5. Verifique antes de entregar
 
 1. Para gestos com contatos, rode a ficha com `--fps 60 --strict-contacts`. Leia `contatos.json`. Se houver falha, examine o quadro apontado e seus vizinhos. Corrija a arte, as relações ou o movimento, rode outra vez e preserve a comparação com o original. Uma contagem zerada só cobre os pontos e as peças declarados.
-2. Abra cada `poses-*.jpg` e leia `revisao.json`. Investigue bordas e pouca variação. As sete amostras por cena ajudam a localizar problemas e não substituem a reprodução.
+2. Leia `movimento.json` e abra `detalhes-*.jpg`. Compare os quadros do contato, a maior mudança e as emendas. Verifique o HTML integrado e os arquivos exportados em separado. Abra cada `poses-*.jpg` e leia `revisao.json`. Investigue bordas e pouca variação. As sete amostras por cena ajudam a localizar problemas e não substituem a reprodução.
 3. Confira no player o olhar, a direção das juntas, o instante de contato, o retorno ao repouso e duas repetições. Verifique as poses intermediárias em velocidade baixa. Corrija peças soltas, saltos e cortes e gere uma nova tomada.
 4. Reabra o JSON no Estúdio. Teste toque, eventos, transições interrompidas e redução de movimento conforme o pedido. Confira a transparência real e a duração das saídas. Se faltar um visualizador, informe exatamente o que ficou sem teste.
-5. Entregue primeiro a prévia e o projeto editável. Identifique o que são variações, quais decisões foram inferidas e quais integrações foram simuladas. Compartilhe só material do trabalho autorizado. Não inclua credenciais, imagens de outros clientes ou vídeos de referência no pacote.
+5. Inclua o registro de direção, a ficha e os fontes necessários para retomar o trabalho sem histórico. Entregue primeiro a prévia e o projeto editável. Identifique o que são variações, quais decisões foram inferidas e quais integrações foram simuladas. Compartilhe só material do trabalho autorizado. Não inclua credenciais, imagens de outros clientes ou vídeos de referência no pacote.
 
 ## Ambiente
 

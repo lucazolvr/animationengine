@@ -19,6 +19,9 @@ with TemporaryDirectory(prefix='teste npx ') as tmp:
         members = archive.getnames()
         assert 'package/estudio.html' in members
         assert 'package/.agents/skills/animar-mascote/SKILL.md' in members
+        for item in ['references/direcao.md','scripts/movimento.py','assets/direcao.json',
+                     'assets/componente.js','assets/interacao.html']:
+            assert 'package/.agents/skills/animar-mascote/'+item in members
         assert all('/.venv/' not in m and '/.qa/' not in m for m in members)
     args = [npx, '--yes', './'+package.name, '--project']
     dest = cwd/'.agents/skills/animar-mascote'
@@ -30,7 +33,7 @@ with TemporaryDirectory(prefix='teste npx ') as tmp:
     py = dest/'.venv'/('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     subprocess.run([py, 'scripts/animar.py', 'assets/exemplo.json', '--out', cwd/'saida',
                     '--media', 'mp4', 'webm', '--fps', '12'], cwd=dest, check=True)
-    for name in ['filme.mp4', 'filme.webm', 'player.html', 'animacao.svg', 'projeto.json']:
+    for name in ['filme.mp4', 'filme.webm', 'componente.js', 'player.html', 'animacao.svg', 'projeto.json']:
         assert (cwd/'saida'/name).stat().st_size > 0
     guide = dest/'SKILL.md'
     guide.write_text('Alteração local', encoding='utf8')
