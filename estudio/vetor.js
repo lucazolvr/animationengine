@@ -44,6 +44,6 @@ function readVector(text){
     const name=(child.getAttribute('aria-label')||child.getAttribute('id')||'Parte '+(pieces.length+1)).slice(0,55);
     pieces.push({name,node:group});
   }
-  if(pieces.length>24||!pieces.length)throw Error('Grupos inválidos');
+  if(pieces.length>capacity.layers||!pieces.length)throw Error('Grupos inválidos');
   return {defs,pieces};
 }

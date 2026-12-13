@@ -118,3 +118,68 @@ O arquivo `estudio/canais.js` define os acentos, a trajetória e os efeitos. `es
 Nos projetos JSON, `sx` e `sy` multiplicam a escala nos dois eixos. O valor `reveal` controla a máscara retangular de uma camada com `curtain`. Os três usam porcentagens e têm valor padrão de 100. A fase de piscada em segundos é configurada em `blinkOffset`.
 
 Para verificar os personagens da biblioteca, a galeria, o editor e o planejador de cenas, execute `python estudio/testar_galeria.py` após `python build.py`.
+
+## Estados e sinais
+
+No player HTML ou em `MotorMascotes.montar`, um projeto pode conter `machine`. O estado inicial tem precedência sobre a reprodução automática. O exemplo abaixo usa os eventos do Lume.
+
+```js
+const projeto = MotorMascotes.criar("lume")
+projeto.machine = {
+  initial: "pronto",
+  states: {
+    pronto: {on: {consultar: "esperando"}},
+    esperando: {
+      event: "Consultar agenda",
+      on: {sucesso: "feito", falha: "ocupado", cancelar: "pronto"}
+    },
+    feito: {event: "Reserva feita", after: "pronto", on: {}},
+    ocupado: {event: "Horário ocupado", after: "pronto", on: {}}
+  }
+}
+MotorMascotes.validar(projeto)
+const bot = MotorMascotes.montar(document.querySelector("#lume"), projeto)
+bot.sinal("consultar")
+// Quando o aplicativo confirmar a reserva, execute bot.sinal("sucesso").
+```
+
+`sinal(nome)` retorna false quando o estado não permite aquele sinal. `estadoAtual()` devolve o nome do estado ou null fora da máquina. Um estado com `event` executa a ação associada uma vez. Ele pode permanecer aguardando outro sinal ou passar ao estado `after` no fim da cena. Um toque ou chamada direta de evento ou reprodução sai da máquina. Use `reiniciarEstados()` para retomar o fluxo. A API funciona no HTML e na biblioteca. As exportações de vídeo e SVG seguem a sequência fixa.
+
+## Camadas e movimentos
+
+```js
+const api = MotorMascotes
+const p = api.criar("pingo")
+p.layers[0].parent = "part4"
+p.layers[1].parent = "part0"
+p.layers[1].spring = {strength: 56, frequency: 3.5, damping: 0.55}
+const sugestoes = api.sugerir({context: p.role, event: "Regar o jardim"})
+const gesto = api.compor(p, {
+  event: "Primeira gota", template: sugestoes[0].id, target: "part0",
+  prop: "part6", motion: {fx: "water", count: 10, at: 46}
+})
+p.custom.push(gesto)
+p.events.push({name: gesto.name, action: gesto.action})
+p.clips.push(structuredClone(gesto))
+api.validar(p)
+const planta = api.montar(document.querySelector("#planta"), p)
+planta.evento("Primeira gota")
+```
+
+`movimentos()` lista as receitas. `trilha("Concordar", {intensity: 0.8, mirror: true})` devolve poses normalizadas que podem ser colocadas em `gesto.tracks.part0`. `compor` devolve um gesto sem alterar o projeto. Adicione-o ao projeto antes de criar o próximo para obter um novo identificador. `validar` testa uma cópia e lança uma exceção em caso de dados inválidos.
+
+Os vínculos `parent` usam IDs part0, part1, em ordem de pintura. O motor compõe as transformações dos ancestrais, preserva a ordem visual e multiplica as opacidades. Um filho herda o deslocamento e o giro do pai. Ao migrar, retire do filho esses movimentos já gravados. Deixe a sombra e objetos independentes sem pai. A mola é amostrada a 120 Hz para obter poses repetíveis ao avançar e voltar. No editor, o controle de Bézier grava `curve` na pose de partida. Os marcadores `markers` pertencem ao gesto e servem de referência ao editar trilhas.
+
+Consulte os [campos e intervalos](.agents/skills/animar-mascote/references/ficha.md) dos efeitos e poses. A biblioteca usa IDs de camada. A skill também aceita os nomes e os converte em IDs.
+
+## Mãos, pés e objetos em movimento
+
+Nos projetos personalizados, o motor resolve as dependências no palco e preserva a ordem de desenho. Para prender o antebraço entre o ombro e a mão, defina o pivô no ombro, vincule o braço ao tronco e use `layers[i].span = {to: "part5", end: [400, 181]}`. A mão de destino deve ser independente do braço. Fixe uma sola durante o apoio com `clip.pins = [{part: "part3", point: [295,310], at: [295,310], start: 0.2, end: 0.7, fade: 0.06}]`. Use `target` para que o destino acompanhe um objeto. Para acionar a mesma coreografia em um evento, guarde também a cópia atualizada do gesto em `custom` antes de montar o player.
+
+A validação detecta referências quebradas, ciclos e apoios conflitantes. O executor da skill mede posições, visibilidade, faixa de alcance e conectividade da silhueta conforme os campos da [ficha](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio). Os vínculos ajustam o comprimento de uma peça por vez. A direção da dobra de um cotovelo e as poses dos dedos continuam sob controle de quem anima.
+
+### Mãos articuladas
+
+Em projetos com dedos separados, `layers[i].basis` orienta os eixos de escala segundo a direção de repouso da peça. Um segundo contato `axis: {point: [304,195], at: [304,195]}` dentro de um item de `clip.pins` faz a mão acompanhar também o giro e a escala do objeto. A correção acontece ao redor do primeiro ponto e a pose corrigida serve de partida se outro evento interromper o gesto.
+
+A ficha aceita `hands` por projeto e `grip` por contato. O editor e a biblioteca conferem a anatomia declarada e a ordem das camadas. As medições por quadro e por pixel são feitas pelo executor da skill. Consulte o [guia com o exemplo do cartão](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas). O SVG mantém amostras sincronizadas de 60 Hz para os dedos e os pontos de contato.

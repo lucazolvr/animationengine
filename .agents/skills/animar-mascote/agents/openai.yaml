@@ -1,0 +1,4 @@
+interface:
+  display_name: "Animar mascote"
+  short_description: "Crie e revise gestos para um mascote de produto"
+  default_prompt: "Use $animar-mascote para analisar o contexto, animar o personagem em camadas e entregar a prévia, o projeto editável e a revisão das poses."

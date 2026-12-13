@@ -260,3 +260,20 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 #controls .mapping .check{margin-top:14px}
 @media(max-width:500px){.scrub{gap:5px}.scrub output{min-width:37px}.scrub button{padding:4px 7px}.timeline{padding:12px}#speed{min-width:60px;padding-right:24px!important;background-position:right 6px center!important}}
 .slider[hidden]{display:none}
+
+/* Layer relationships and pose review */
+.parentPanel{margin:14px 0;border-top:1px solid #dcd8ee}
+#controls .parentPanel .tuner {font-size:13px;grid-template-columns:80px minmax(50px,1fr) 38px}
+#controls .tuner input{width:100%;min-width:0}
+#contextual{background:#f1edff;color:#5535c8;margin-top:12px}
+.ghost,.ghost>div{position:absolute;inset:0;pointer-events:none;opacity:.36}
+.ghost>div{opacity:.7}
+.refine{margin:12px 0;font-size:14px}
+.refine summary{cursor:pointer;font-weight:640;color:#5a40bb}
+.refine[open]{background:#f6f4fc;padding:12px;border-radius:12px}
+.refine button{font-size:13px;padding:6px 10px}
+.refine .row{margin-top:10px;gap:5px}
+#curvePanel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}
+#knobs label{display:grid;grid-template-columns:26px 1fr;align-items:center;margin:0;font-size:12px}
+#knobs input{width:100%;min-width:0}
+.posegrid>div:first-child:has(.refine[open]){position:static}

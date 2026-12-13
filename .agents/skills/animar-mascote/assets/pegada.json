@@ -1,0 +1,32 @@
+{
+  "source":"pegada.svg",
+  "name":"Pegar um cartão",
+  "context":"Exemplo de mão com três dedos atrás do papel e o polegar à frente",
+  "connected":["Punho","Externo","Médio","Indicador","Polegar"],
+  "hands":[{"wrist":"Punho","count":4,"digits":[["Externo"],["Médio"],["Indicador"],["Polegar"]]}],
+  "rig":{
+    "Punho":{"px":264,"py":220},
+    "Externo":{"parent":"Punho","px":288,"py":244},
+    "Médio":{"parent":"Punho","px":293,"py":220},
+    "Indicador":{"parent":"Punho","px":288,"py":196},
+    "Polegar":{"parent":"Punho","px":279,"py":208},
+    "Cartão":{"px":358,"py":216}
+  },
+  "scenes":[{
+    "event":"Pegar","target":"Punho","duration":2,
+    "motion":{"body":"off","fx":"off"},
+    "tracks":{
+      "Cartão":[{"t":0,"x":62,"y":17},{"t":0.26},{"t":0.53,"x":24,"y":-18,"angle":19,"scale":108},{"t":0.74},{"t":1,"x":62,"y":17}],
+      "Punho":[{"t":0,"x":-22},{"t":0.23},{"t":0.77},{"t":1,"x":-22}],
+      "Externo":[{"t":0,"angle":18},{"t":0.24},{"t":0.76},{"t":1,"angle":18}],
+      "Indicador":[{"t":0,"angle":-19},{"t":0.23},{"t":0.77},{"t":1,"angle":-19}],
+      "Polegar":[{"t":0,"angle":-50},{"t":0.18,"angle":-35},{"t":0.26},{"t":0.74},{"t":0.82,"angle":-35},{"t":1,"angle":-50}]
+    },
+    "pins":[{
+      "part":"Punho","target":"Cartão","point":[304,219],"at":[304,219],
+      "axis":{"point":[304,195],"at":[304,195]},
+      "grip":{"back":"Médio","front":"Polegar","minPixels":40},
+      "start":0.26,"end":0.74,"fade":0.08
+    }]
+  }]
+}

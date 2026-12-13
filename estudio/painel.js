@@ -33,7 +33,9 @@ function fieldsForMotion(parent,model,change,live=false){
   const tell=()=>{
     stats.textContent='Salto de '+settings.air+' intervalos a 60 fps · '+Math.round(settings.air/60*1000)+' ms entre apoios antes de ajustar à cena.';
   };
-  for(const [key,title,unit,chan] of [['height','Amplitude',' px','body'],['air','Voo',' q','body'],['at','Início','%','both'],['amount','Opacidade','%','fx']]){
+  for(const [key,title,unit,chan] of [['height','Amplitude',' px','body'],['air','Voo',' q','body'],['at','Início','%','both'],['amount','Opacidade','%','fx'],
+    ['count','Partículas','','fx'],['direction','Direção','°','fx'],['gravity','Gravidade','%','fx'],
+    ['velocity','Velocidade do efeito','%','fx'],['lifetime','Duração',' cs','fx']]){
     const row=make('label',null,'tuner'),slider=make('input'),value=make('output');
     controls[key]=slider;
     slider.type='range';[slider.min,slider.max]=ranges[key];slider.step=1;slider.value=settings[key];
@@ -80,6 +82,7 @@ function extraPanel(){
   const panel=make('div',null,'extraPanel');panel.id='mixer';
   $('controls').append(panel);
   fieldsForMotion(panel,selected,triggerChannel,true);
+  const composeBtn=button('Criar pelo contexto',contextualDialog,'wide');composeBtn.id='contextual';panel.append(composeBtn);
   if(project.kind!=='custom')return;
   const details=make('details',null,'mapping');
   details.append(make('summary','Configurar camadas · '+project.layers.length));
@@ -106,5 +109,5 @@ function extraPanel(){
   ground.oninput=()=>{project.ground=+ground.value;wake()};
   const groundLabel=make('label','Altura do chão');groundLabel.append(ground);details.append(groundLabel);
   details.append(make('small','A expressão muda a abertura e a inclinação dos olhos. Ajuste o eixo de cada parte em Criar gesto.'));
-  panel.append(details);
+  rigControls(details,items);panel.append(details);
 }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <g aria-label="Braço direito"><path d="M187 142 Q224 153 240 126" fill="none" stroke="#3c346a" stroke-linecap="round" stroke-width="14"/></g>
+  <g aria-label="Perna esquerda"><path d="M143 182 L137 239" fill="none" stroke="#3c346a" stroke-linecap="round" stroke-width="16"/></g>
+  <g aria-label="Corpo"><rect x="113" y="106" width="94" height="94" rx="28" fill="#6550d0"/></g>
+  <g aria-label="Pé esquerdo"><rect x="111" y="231" width="38" height="24" rx="10" fill="#fa8329"/></g>
+  <g aria-label="Peça"><rect x="234" y="93" width="30" height="62" rx="9" fill="#459f92"/></g>
+  <g aria-label="Mão direita"><circle cx="240" cy="126" r="14" fill="#ffbe48"/></g>
+</svg>

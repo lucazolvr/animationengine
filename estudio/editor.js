@@ -158,9 +158,9 @@ function controls(){
   $('controls').replaceChildren();
   pills('Gestos',actions.map(s=>[s.action,s.name]),selected.action,id=>{
     const choice=actions.find(s=>s.action===id);
-    const current=selected.motion;
-    Object.assign(selected,{tracks:undefined,pivots:undefined},clone(choice),project.live);
-    selected.motion=current;
+    selected=liveShot(project,clone(choice));
+    selected.motion={...motionDefaults,...selected.motion};
+    controls();
     tryShot(selected);
     updateEdit();
   });
@@ -215,7 +215,7 @@ $('configure').onclick=()=>{
       const select=make('select');select.setAttribute('aria-label','Gesto '+(i+1));
       actions.forEach(a=>select.add(new Option(a.name,a.action)));
       select.value=ev.action;
-      select.onchange=()=>ev.action=select.value;
+      select.onchange=()=>{ev.action=select.value;delete ev.settings};
       const remove=button('',()=>{
         if(tap===i)tap=-1;else if(tap>i)tap--;
         draft.splice(i,1);rows();
@@ -224,7 +224,7 @@ $('configure').onclick=()=>{
       remove.setAttribute('aria-label','Remover evento '+(i+1));
       row.append(input,select,remove);$('bindings').append(row);
     });
-    taps();$('append').disabled=draft.length>=8;
+    taps();$('append').disabled=draft.length>=capacity.events;
   }
   $('tap').onchange=()=>tap=+$('tap').value;
   $('append').onclick=()=>{
@@ -236,7 +236,9 @@ $('configure').onclick=()=>{
     e.preventDefault();
     const names=draft.map(ev=>ev.name.trim());
     if(names.includes('')||new Set(names).size!==draft.length)return errorInDialog('Use um nome diferente para cada evento.');
-    project.events=draft.map(({action},i)=>({name:names[i],action,shot:gestures[project.kind].map(clipFrom).find(s=>s.action===action)||null}));
+    const events=draft.map(({action,settings},i)=>({name:names[i],action,settings,shot:gestures[project.kind].map(clipFrom).find(s=>s.action===action)||null}));
+    try{validateStates({...project,events})}catch(err){return errorInDialog(err.message)}
+    project.events=events;
     project.tap=tap;project.startIdle=$('startIdle').checked;
     drawEvents();modal.close();
   };
@@ -250,7 +252,6 @@ function switchTo(index){
   $('hint').textContent=project.kind==='custom'&&!project.gaze?'Toque para testar o gesto':'Mova o cursor ou toque no mascote';
   selected=liveShot(project,clone(project.custom[0]||clipFrom(gestures[project.kind][project.kind==='lume'?2:0])));
   selected.motion={...motionDefaults,...selected.motion};
-  updateLive();
   player=engine(stage,project,artFor(project));
   $('speed').value=project.speed;
   $('loop').setAttribute('aria-pressed',String(project.loop));
@@ -358,7 +359,7 @@ async function imageSource(file){
 }
 $('import').onclick=()=>{
   showDialog('Importar mascote');
-  content.innerHTML='<p>Use um SVG simples com até 24 grupos nomeados no nível principal. Ou escolha até 10 imagens PNG, WebP ou JPG, alinhadas numa tela do mesmo tamanho.</p><form><label>Nome<input required maxlength="35" id="person" placeholder="Ex. Pingo"></label><label>O que ele faz?<input id="role" maxlength="85" placeholder="Ex. Guia de jardinagem"></label><label>Imagens, de trás para a frente<input type="file" required accept="image/png,image/webp,image/jpeg,image/svg+xml,.svg" multiple id="file"></label><div id="layers"></div><small>Uma arte única se move como um todo. As imagens são processadas neste navegador.</small><button class="primary wide">Usar mascote</button></form>';
+  content.innerHTML='<p>Use um SVG simples com até 128 grupos nomeados no nível principal. Ou escolha até 10 imagens PNG, WebP ou JPG, alinhadas numa tela do mesmo tamanho.</p><form><label>Nome<input required maxlength="35" id="person" placeholder="Ex. Pingo"></label><label>O que ele faz?<input id="role" maxlength="85" placeholder="Ex. Guia de jardinagem"></label><label>Imagens, de trás para a frente<input type="file" required accept="image/png,image/webp,image/jpeg,image/svg+xml,.svg" multiple id="file"></label><div id="layers"></div><small>Uma arte única se move como um todo. As imagens são processadas neste navegador.</small><button class="primary wide">Usar mascote</button></form>';
   let files=[];
   function listLayers(){
     $('layers').replaceChildren();
@@ -411,7 +412,7 @@ $('import').onclick=()=>{
       }
       if(!modal.open||!submit.isConnected)return;
       projects.push(newProject('custom',name,role,layers));modal.close();switchTo(projects.length-1);
-    }catch{if(submit.isConnected)errorInDialog('Confira os arquivos. Para SVG, use até 24 grupos, atributos de apresentação e formas vetoriais sem CSS, scripts ou imagens externas.')}
+    }catch{if(submit.isConnected)errorInDialog('Confira os arquivos. Para SVG, use até 128 grupos, atributos de apresentação e formas vetoriais sem CSS, scripts ou imagens externas.')}
     finally{submit.disabled=false}
   };
 };
@@ -425,7 +426,7 @@ function poseEditor(existing){
     <div class="posegrid"><div>
       <div class="rig" id="rig"></div>
       <label>Instante · <output id="poseTime"></output></label>
-      <div class="row"><button type="button" id="test" aria-label="Testar gesto">${icon('play')}</button><input type="range" min="0" max="100" step="1" value="50" id="at" aria-label="Instante"></div>
+      <div class="row"><button type="button" id="test" aria-label="Testar gesto">${icon('play')}</button><input type="range" min="0" max="100" step="0.001" value="50" id="at" aria-label="Instante"></div>
       <div class="keys" id="keys"></div>
       <small>Escolha um instante e arraste a parte selecionada no palco. Os ajustes criam uma pose nesse instante. Se a parte estiver oculta, aumente a opacidade.</small>
       <details class="reference"><summary>Estudar um vídeo de referência</summary>
@@ -474,7 +475,7 @@ function poseEditor(existing){
   for(const [key,[name]] of Object.entries(parts))$('part').add(new Option(name,key));
   let key=Object.keys(draft.tracks)[0]||'animal';
   $('part').value=key;
-  const position=()=>Number($('at').value)/100;
+  const position=()=>+($('at').value/100).toFixed(5);
   const start=()=>['sample','book','brush'].includes(key)?{...basePose(),x:472,y:213,alpha:0}:
     {...basePose(),sx:100,sy:100,reveal:project.layers[+key.slice(4)]?.reveal??100,alpha:key.startsWith('part')&&project.layers[+key.slice(4)]?.hidden?0:100};
   const points=()=>draft.tracks[key]||[{...start(),t:0},{...start(),t:1}];
@@ -482,19 +483,6 @@ function poseEditor(existing){
   const sliders={};
   const fields=[['x','Horizontal',-420,420],['y','Vertical',-340,340],['angle','Giro',-360,360],['scale','Escala',5,250],['alpha','Opacidade',0,100],['sx','Largura',-150,200],['sy','Altura',2,200],['reveal','Revelar',0,100],['px','Eixo X',0,640],['py','Eixo Y',0,430]];
   const pivot=()=>draft.pivots[key]||parts[key].slice(1);
-  // Each row is [time %, horizontal, vertical, angle, scale, opacity].
-  const recipes={
-    'Pulo com pouso':[[12,0,8,-3,96],[19,0,0,1,100],[35,0,-48,4,102],[51,0,0,-1],[57,0,6,-2,97],[67,0,-8,1],[76,0,0,0,100]],
-    'Aceno':[[10,0,0,-8],[24,0,0,42],[35,0,0,23],[47,0,0,56],[60,0,0,27],[71,0,0,48],[87,0,0,-3]],
-    'Procurar':[[11,2,1,2],[26,-10,-1,-9],[45,-10,-1,-9],[59,11,-1,11],[76,11,-1,11],[89,-1,0,-2]],
-    'Concordar':[[9,0,-4,-1],[20,0,9,5],[32,0,-3,0],[43,0,7,4],[57,0,-2,-1],[73,0,0,0]],
-    'Recusar':[[12,-10,0,-7],[25,10,0,7],[39,-10,0,-7],[51,8,0,5],[64,-4,0,-2],[80,0,0,0]],
-    'Abrir e fechar':[[12,0,0,-6,94],[31,0,0,36,110],[44,0,0,28,103],[67,0,0,31,106],[87,0,0,-4,98]],
-    'Revelar objeto':[[5,0,16,-8,76,0],[24,0,-5,4,108,100],[37,0,0,0,100,100],[76,0,0,0,100,100],[93,0,10,-3,90,0]],
-    'Lançar em arco':[[12,-9,4,-10,96],[29,56,-41,12,101],[43,119,-62,25,97],[58,182,-35,43,92],[69,210,-2,50,80,0],[85,0,0,0,80,0]],
-    'Balanço suave':[[16,0,-3,-9],[42,0,1,8],[63,0,-1,-5],[82,0,0,3]],
-    'Sinal de atenção':[[13,0,2,0,94],[25,0,-4,0,114],[38,0,0,0,100],[54,0,-2,0,109],[70,0,0,0,100]]
-  };
   const undoByPart={};
   for(const name of Object.keys(recipes))$('recipe').add(new Option(name,name));
   $('generate').onclick=()=>{
@@ -518,7 +506,7 @@ function poseEditor(existing){
     const sequence=recipes[name].map(([t,x=0,y=0,angle=0,scale=100,alpha=100])=>({
       t:Math.round(delay+warp(t)*(1-delay/100))/100,
       x:initial.x+Math.round(x*amt*side),y:initial.y+Math.round(y*amt),
-      angle:Math.round(angle*side*amt),scale:Math.round(100+(scale-100)*amt),alpha
+      ...(name==='Virar de lado'?{sx:t===36?8:100}:{}),angle:Math.round(angle*side*amt),scale:Math.round(100+(scale-100)*amt),alpha
     }));
     undoByPart[key]=draft.tracks[key]||null;
     draft.tracks[key]=[{...initial,t:0},...(delay?[{...initial,t:delay/100}]:[]),...sequence,{...initial,t:1}];
@@ -652,6 +640,10 @@ function poseEditor(existing){
       sample.removeAttribute('src');sample.load();if(valid())$('analyze').disabled=false;
     }
   };
+  const refine=poseTools({draft,rig,position,points,
+    replace(a){halt();undoByPart[key]=draft.tracks[key]||null;draft.tracks[key]=a;display()},
+    seek(t){halt();$('at').value=t*100;display()}
+  });
   let running=false;
   function halt(){
     cancelAnimationFrame(editFrame);running=false;
@@ -672,16 +664,16 @@ function poseEditor(existing){
     $('keys').replaceChildren();
     $('part').title=start().alpha===0?'Aumente a opacidade para revelar esta parte.':'';
     for(const p of points()){
-      const btn=button(Math.round(p.t*100)+'%',()=>{halt();$('at').value=Math.round(p.t*100);display()});
+      const btn=button(Math.round(p.t*100)+'%',()=>{halt();$('at').value=p.t*100;display()});
       btn.setAttribute('aria-pressed',String(p.t===t));$('keys').append(btn);
     }
     $('removePose').disabled=t===0||t===1||!points().some(p=>p.t===t);
-    q.render(draft,t,0,true);
+    q.render(draft,t,0,true);refine.refresh();
   }
   function record(values){
     halt();
     const t=position(),all=points();
-    const frame={...current(),...values,t};
+    const frame={...all.find(p=>p.t===t),...current(),...values,t};
     draft.tracks[key]=all.filter(p=>p.t!==t).concat(frame).sort((a,b)=>a.t-b.t);
     display();
   }
@@ -708,7 +700,7 @@ function poseEditor(existing){
   $('test').onclick=()=>{
     ref.pause();
     if(running){halt();display();return}
-    running=true;$('test').innerHTML=icon('pause');
+    refine.clearGhost();running=true;$('test').innerHTML=icon('pause');
     const begin=performance.now();
     function progress(now){
       if(!running||!modal.open)return;
@@ -726,14 +718,14 @@ function poseEditor(existing){
   rig.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return;
     halt();
-    const startPoint=new DOMPoint(e.clientX,e.clientY).matrixTransform(q.svg.getScreenCTM().inverse());
+    const startPoint=new DOMPoint(e.clientX,e.clientY).matrixTransform(q.dragSpace(key));
     const pose=current();
     drag={x:startPoint.x-pose.x,y:startPoint.y-pose.y};
     rig.setPointerCapture(e.pointerId);
   };
   rig.onpointermove=e=>{
     if(!drag||!e.isPrimary)return;
-    const next=new DOMPoint(e.clientX,e.clientY).matrixTransform(q.svg.getScreenCTM().inverse());
+    const next=new DOMPoint(e.clientX,e.clientY).matrixTransform(q.dragSpace(key));
     record({x:clamp(Math.round(next.x-drag.x),-420,420),y:clamp(Math.round(next.y-drag.y),-340,340)});
   };
   rig.onpointerup=rig.onpointercancel=rig.onlostpointercapture=()=>{drag=null};
@@ -748,7 +740,7 @@ function poseEditor(existing){
     if(existing){
       project.custom=project.custom.map(c=>c.action===draft.action?clone(draft):c);
       for(const c of project.clips)if(c.action===draft.action){
-        c.tracks=clone(draft.tracks);c.pivots=clone(draft.pivots);
+        c.markers=clone(draft.markers||[]);c.tracks=clone(draft.tracks);c.pivots=clone(draft.pivots);
         if(c.name===existing.name)c.name=draft.name;
         if(c.duration===existing.duration)c.duration=draft.duration;
       }
@@ -771,7 +763,19 @@ function runPlayer(project,art,target){
   let playingFrame,disposed=false,watch=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let index=0,previous=0,time=0,playing=!project.startIdle,solo=project.startIdle?liveShot(project,{name:'Pronto',action:'idle',duration:1}):null,paused=false;
+  let state=null;
+  function enter(name){
+    const table=project.machine?.states;
+    if(!table||!Object.hasOwn(table,name)||disposed)return false;
+    const dest=table[name];
+    const shot=dest.event?reaction(project,project.events.findIndex(e=>e.name===dest.event)):null;
+    start(0,shot?liveShot(project,shot):{action:'idle',name,duration:1});
+    state=name;watch=false;
+    if(!shot)playing=false;
+    return true;
+  }
   function start(i=0,clip=null){
+    state=null;
     index=i;time=0;playing=true;paused=false;solo=clip;
     watch=clip?.action==='schedule';
   }
@@ -783,7 +787,9 @@ function runPlayer(project,art,target){
       time+=dt*project.speed;
       if(watch&&time>=shot.duration*.75)time-=shot.duration*.5;
       if(time>=shot.duration){
-        if(solo||(!project.loop&&index===project.clips.length-1)){
+        if(state&&project.machine.states[state].after){
+          enter(project.machine.states[state].after);shot=solo;
+        }else if(solo||(!project.loop&&index===project.clips.length-1)){
           playing=false;time=shot.duration;
         }else{
           time-=shot.duration;index=(index+1)%project.clips.length;shot=project.clips[index];
@@ -823,6 +829,7 @@ function runPlayer(project,art,target){
     },
     corpo:(id,options)=>player.pulse('body',id,options),
     efeito:(id,options)=>player.pulse('fx',id,options),
+    reiniciarEstados:()=>project.machine?enter(project.machine.initial):false,
     repouso(){
       delete manual.mood;delete manual.look;player.clear();
       start(0,{name:'Pronto',action:'idle',duration:1});playing=false;
@@ -831,6 +838,11 @@ function runPlayer(project,art,target){
     opcoes:()=>{
       const {auto:body,...corpo}=bodyNames,{auto:effect,...efeito}=fxNames;
       return {corpo,efeito,humor:{...moods},olhar:{...looks}};
+    },
+    estadoAtual:()=>state,
+    sinal(nome){
+      const next=state&&project.machine.states[state].on;
+      return !!next&&Object.hasOwn(next,nome)&&enter(next[nome]);
     },
     eventos:()=>project.events.map(e=>e.name),
     evento(nome){
@@ -845,6 +857,7 @@ function runPlayer(project,art,target){
       start(0,clip);return true;
     }
   });
+  if(project.machine)enter(project.machine.initial);
   playingFrame=requestAnimationFrame(tick);
   if(!target)window.mascote=api;
   return api;
@@ -875,8 +888,14 @@ $('export').onclick=()=>{
 function validateProject(p){
   const validText=s=>typeof s==='string'&&s.length>0&&s.length<400;
   if(!p||p.version!==1||!Object.hasOwn(gestures,p.kind)||!validText(p.name)||!validText(p.role)
-    ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?24:10)
+    ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
+  rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
+  if(p.connected!==undefined){
+    if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
+       new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
+    for(const k of p.connected)jointIndex(p.layers,k);
+  }
   if(p.vector&&(p.kind!=='custom'||readVector(p.vector).pieces.length!==p.layers.length))throw Error();
   for(const layer of p.layers)if(!validText(layer.name)||!Number.isFinite(layer.px)||!Number.isFinite(layer.py)||
     (!p.vector&&(typeof layer.src!=='string'||!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(layer.src))))throw Error();
@@ -884,7 +903,7 @@ function validateProject(p){
     if(layer.curtain!=null&&(!Number.isFinite(layer.curtain)||layer.curtain<=0||layer.curtain>1280))throw Error();
     if(layer.reveal!=null&&(!Number.isFinite(layer.reveal)||layer.reveal<0||layer.reveal>100))throw Error();
   }
-  if(!Array.isArray(p.events)||p.events.length>8||!p.events.length||!Number.isInteger(p.tap)||p.tap< -1||p.tap>=p.events.length||typeof p.startIdle!=='boolean')throw Error();
+  if(!Array.isArray(p.events)||p.events.length>capacity.events||!p.events.length||!Number.isInteger(p.tap)||p.tap< -1||p.tap>=p.events.length||typeof p.startIdle!=='boolean')throw Error();
   if(p.live&&(!validMotion(p.live.motion)||!Object.hasOwn(moods,p.live.mood)||!Object.hasOwn(looks,p.live.look)))throw Error();
   for(const id of [p.gaze,p.follow,p.mouth])if(id&&!p.layers.some((_,i)=>'part'+i===id))throw Error();
   if(p.ground!=null&&(!Number.isFinite(p.ground)||p.ground<190||p.ground>410))throw Error();
@@ -892,9 +911,17 @@ function validateProject(p){
     if(!validText(ev.name)||!validText(ev.action))throw Error();
     const builtin=gestures[p.kind].map(clipFrom).find(s=>s.action===ev.action);
     if(!builtin&&!p.custom.some(c=>c.action===ev.action))throw Error();
+    if(ev.settings!==undefined){
+      const s=ev.settings;
+      if(!s||Object.keys(s).some(k=>!['motion','mood','duration','look'].includes(k))||
+        ('duration' in s&&!bounded(s.duration,.4,60))||('motion' in s&&!validMotion(s.motion))||
+        ('mood' in s&&!Object.hasOwn(moods,s.mood))||('look' in s&&!Object.hasOwn(looks,s.look)))throw Error('Configuração de evento inválida.');
+    }
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
+    validateContacts(p.layers,c,p.hands);
+    if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||
       !Number.isFinite(c.duration)||c.duration<.4||c.duration>60)throw Error();
@@ -905,7 +932,7 @@ function validateProject(p){
     for(const axis of Object.values(c.pivots))if(!Array.isArray(axis)||axis.length!==2||!axis.every(Number.isFinite))throw Error();
     for(const points of Object.values(c.tracks)){
       if(!Array.isArray(points)||!points.length)throw Error();
-      if(points.some((point,i)=>point.t<0||point.t>1||(i&&point.t<=points[i-1].t)))throw Error();
+      if(points.some((point,i)=>!Number.isFinite(point.t)||(point.curve!==undefined&&!validCurve(point.curve))||point.t<0||point.t>1||(i&&point.t<=points[i-1].t)))throw Error();
       for(const point of points)if(['sx','sy','reveal'].some(k=>point[k]!=null&&(!Number.isFinite(point[k])||Math.abs(point[k])>500)))throw Error();
       for(const point of points)if(!['t','x','y','angle','scale','alpha'].every(key=>Number.isFinite(point[key])))throw Error();
     }

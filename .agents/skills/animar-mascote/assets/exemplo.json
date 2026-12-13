@@ -1,0 +1,22 @@
+{
+  "name": "Pingo",
+  "source": "pingo",
+  "context": "Guia de jardinagem",
+  "personality": "calmo",
+  "objects": ["Gotas", "Flor"],
+  "skills": ["regar", "florescer"],
+  "rig": {
+    "Caule": {"parent":"Vaso"},
+    "Folha esquerda": {"parent":"Caule","spring":{"strength":78,"frequency":3.2,"damping":0.48}},
+    "Folha direita": {"parent":"Caule","spring":{"strength":45,"frequency":4.1,"damping":0.56}},
+    "Flor": {"parent":"Caule","spring":{"strength":35}},
+    "Olhos": {"parent":"Vaso"},
+    "Boca": {"parent":"Vaso"}
+  },
+  "loop":true,
+  "scenes": [
+    {"event":"Sentir a brisa","movement":"Balanço suave","target":"Caule","duration":2.2,"mood":"curious","motion":{"body":"off","fx":"wind","count":7,"amount":70}},
+    {"event":"Regar","action":"water"},
+    {"event":"Florir","action":"bloom"}
+  ]
+}
