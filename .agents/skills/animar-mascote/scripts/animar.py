@@ -82,6 +82,8 @@ def create(page, brief, base):
         return ids[0];
       };
       if(b.connected!==undefined)p.connected=b.connected.map(resolve);
+      if(b.hands!==undefined)p.hands=b.hands.map(h=>({...h,wrist:resolve(h.wrist),
+        digits:h.digits.map(group=>group.map(resolve))}));
       if(b.autoRig){
         const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
         const pick=pattern=>{
@@ -135,7 +137,7 @@ def create(page, brief, base):
           else l.span={...settings.span,to:resolve(settings.span.to)};
         }
         if('parent' in settings)l.parent=settings.parent?resolve(settings.parent):'';
-        for(const k of ['px','py','hidden','spring'])if(k in settings)l[k]=settings[k];
+        for(const k of ['px','py','hidden','spring','basis'])if(k in settings)l[k]=settings[k];
       }
       for(const slot of ['gaze','mouth','follow'])if(slot in b)p[slot]=b[slot]?resolve(b[slot]):'';
       for(const k of ['speed','loop','tap','startIdle','shadow','ground'])if(k in b)p[k]=b[k];
@@ -161,7 +163,8 @@ def create(page, brief, base):
               c.tracks[key]=points.map(pt=>({...basePose(),...pt}));
             }
             for(const k of ['pins','checks'])if(k in scene){
-              c[k]=scene[k].map(r=>({...r,part:resolve(r.part),...('target' in r?{target:resolve(r.target)}:{})}));
+              c[k]=scene[k].map(r=>({...r,part:resolve(r.part),...('target' in r?{target:resolve(r.target)}:{}),
+                ...('grip' in r?{grip:{...r.grip,front:resolve(r.grip.front),back:resolve(r.grip.back)}}:{})}));
             }
             if(scene.markers)c.markers=scene.markers;
             p.custom.push(clone(c));
@@ -177,6 +180,33 @@ def create(page, brief, base):
       validateProject(p);
       return p;
     }''', [original, brief])
+
+
+def contact_report(browser, page, editor, project, fps, errors):
+    """Keep each shot's decoded SVG images out of the next shot and export."""
+    clips = project['clips']
+    raster = project.get('connected') or any(
+        c.get('grip') for shot in clips for k in ('pins', 'checks') for c in shot.get(k, []))
+    if not raster or sum(c['duration'] for c in clips)*fps/project['speed'] <= 480:
+        return page.evaluate('fps=>reviewContacts(project,fps)', fps)
+    report = {'fps': fps, 'amostras': 0, 'falhas': 0, 'cenas': []}
+    for shot in clips:
+        check = browser.new_page()
+        try:
+            check.route('**/*', lambda route: route.abort())
+            check.on('pageerror', lambda e: errors.append(str(e)))
+            check.set_content(editor)
+            # Use the original time base and include the exact contact boundaries.
+            single = dict(project, clips=[shot], custom=[])
+            result = check.evaluate('([p,f])=>reviewContacts(p,f)', [single, fps])
+            for key in ('amostras', 'falhas'):
+                report[key] += result[key]
+            for key in ('cenas', 'silhueta', 'pegadas'):
+                if key in result:
+                    report.setdefault(key, []).extend(result[key])
+        finally:
+            check.close()
+    return report
 
 
 def renderer(page, project, width, height):
@@ -310,7 +340,7 @@ def main():
             args.error('Escolha outra pasta de saída ou use --force.')
         out.mkdir(exist_ok=True,parents=True)
         renderer(page,project,width,height)
-        contacts = page.evaluate('fps=>reviewContacts(project,fps)',opt.fps)
+        contacts = contact_report(browser, page, editor, project, opt.fps, errors)
         (out/'contatos.json').write_text(dump(contacts),encoding='utf8')
         if opt.strict_contacts and (not contacts['amostras'] or contacts['falhas']):
             raise RuntimeError('Contatos ausentes ou fora da tolerância. Consulte contatos.json.')

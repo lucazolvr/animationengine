@@ -10,7 +10,29 @@ const jointIndex=(layers,key)=>{
     throw Error('Camada de contato inexistente: '+key);
   return +key.slice(4);
 };
-function validateContacts(layers,shot){
+// Each declared digit can have multiple drawings, but just one is active.
+// Count the thumb once. A mitten or claw may use a single slot.
+function validateHands(layers,hands=[]){
+  if(!Array.isArray(hands)||hands.length>layers.length)throw Error('Lista de mãos inválida.');
+  const taken=new Set();
+  for(const hand of hands){
+    const {wrist,count,digits}=hand||{};
+    jointIndex(layers,wrist);
+    if(taken.has(wrist)||!Number.isInteger(count)||count<1||count>layers.length||
+      !Array.isArray(digits)||digits.length!==count)throw Error('Confira o punho e o número de dedos.');
+    taken.add(wrist);
+    for(const choices of digits){
+      if(!Array.isArray(choices)||!choices.length)throw Error('Cada dedo precisa de uma camada.');
+      for(const part of choices){
+        let parent=layers[jointIndex(layers,part)].parent;
+        while(parent&&parent!==wrist)parent=layers[jointIndex(layers,parent)].parent;
+        if(!parent||taken.has(part))throw Error('Dedo repetido ou fora do punho em '+part+'.');
+        taken.add(part);
+      }
+    }
+  }
+}
+function validateContacts(layers,shot,hands=[]){
   const intervals=new Map();
   for(const field of ['pins','checks']){
     const rules=shot[field];
@@ -23,6 +45,20 @@ function validateContacts(layers,shot){
       if(!jointPoint(at)||(point!==undefined&&!jointPoint(point))||
          !bounded(start,0,1)||!bounded(end,start,1)||!bounded(fade,0,1)||
          !bounded(tolerance,0,640)||target===part)throw Error('Contato inválido em '+layer.name+'.');
+      if(rule.axis!==undefined){
+        const a=rule.axis;
+        if(!a||!jointPoint(a.point)||!jointPoint(a.at)||separation(a.point,jointAt(layers,part,point))<.01||
+          separation(a.at,at)<.01)throw Error('O segundo contato precisa de dois pontos distintos.');
+      }
+      if(rule.grip!==undefined){
+        const {front,back,minPixels=4}=rule.grip||{};
+        const hand=hands.find(h=>h.wrist===part),digits=hand?.digits.flat();
+        if(!target||!digits?.includes(front)||!digits.includes(back)||digits.includes(target)||
+          hand.digits.some(d=>d.includes(front)&&d.includes(back))||
+          !(jointIndex(layers,back)<jointIndex(layers,target)&&jointIndex(layers,target)<jointIndex(layers,front))||
+          !Number.isInteger(minPixels)||!bounded(minPixels,1,640*430))
+          throw Error('Confira a mão e a ordem de pintura da pegada em '+layer.name+'.');
+      }
       if(field==='checks')continue;
       if(layer.span)throw Error('Fixe a extremidade, não o segmento '+layer.name+'.');
       const list=intervals.get(part)||[];
@@ -40,6 +76,7 @@ function rigOrder(layers,pins=[]){
     if(pending.has(i))throw Error('Uma camada não pode ser ancestral de si mesma.');
     pending.add(i);
     const {parent,spring,span,px,py}=layers[i];
+    if(layers[i].basis!==undefined&&!bounded(layers[i].basis,-360,360))throw Error('Eixo local inválido.');
     if(span!==undefined){
       if(!span||!jointPoint(span.end)||Math.hypot(span.end[0]-px,span.end[1]-py)<.01||
         (span.point!==undefined&&!jointPoint(span.point))||

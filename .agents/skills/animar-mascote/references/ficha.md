@@ -65,9 +65,36 @@ Use o [exemplo completo](../assets/articulacoes.json) e o [desenho de teste](../
 - Para uma mão livre, `parent` acompanha o braço. O modo `autoRig` reconhece nomes de duas palavras, como “Braço E”, “Antebraço E”, “Mão E”, “Perna direita”, “Canela direita”, “Pé direito”, “Left hand” ou “Shoe R”. Nomes sem lado, duplicações e nomes desconhecidos precisam de revisão. Confira os pais em `--inspect`, que mostra a importação e as sugestões antes das substituições de `rig`.
 - Para uma pegada ou um passo, o braço ou a perna recebe `span`. Seu pivô `px, py` define a raiz no pai. O campo `end` é a ponta do segmento no desenho de repouso. `to` identifica o punho ou tornozelo de destino. `point` opcional indica qual ponto do destino usar, com o pivô como padrão. O destino pode acompanhar o tronco ou ficar livre no palco. Um destino que descende do próprio segmento criaria um ciclo e é rejeitado.
 - O motor gira uma peça e ajusta o comprimento no eixo entre as pontas, mantendo a largura no espaço do pai. Anime o alvo para mover o segmento. A posição, o ângulo, a escala e a mola gravados no segmento são substituídos. A visibilidade continua na trilha. O campo opcional `range: [mínimo, máximo]` verifica o comprimento em pixels no palco. O motor informa excessos sem cortar o movimento. Para um cotovelo com dobra desenhada, use duas peças e anime o ponto intermediário.
-- Em uma coreografia, `pins` mantém um ponto de `part` em `at`. Se existir `target`, as coordenadas de `at` acompanham essa camada, inclusive sob rotação e escala. Sem `target`, ficam imóveis no palco. `point` usa o pivô de `part` quando omitido. Só a posição é corrigida, então anime a rotação do punho ou da sola separadamente.
+- Em uma coreografia, `pins` mantém um ponto de `part` em `at`. Se existir `target`, as coordenadas de `at` acompanham essa camada, inclusive sob rotação e escala. Sem `target`, ficam imóveis no palco. `point` usa o pivô de `part` quando omitido. Com um ponto, anime a rotação do punho ou da sola separadamente. Use `axis` quando precisar guiar o giro pelo objeto.
 - `start` e `end` dão o intervalo fechado normalizado, por padrão 0 e 1. `fade` é o tempo de aproximação antes e de saída depois do contato, também em fração da cena, por padrão 0. Separe os intervalos do mesmo ponto, inclusive as transições. Fixe o alvo em vez do segmento. Mantenha o grafo inteiro da cena sem ciclos.
 - `checks` mede a mesma distância sem mover a peça. Em ambos os tipos, `tolerance` usa 0,5 px por padrão. Uma peça oculta durante o contato conta como falha. As duas pontas de cada segmento têm tolerância de 0,25 px. Cada ponto tem dois números finitos.
+
+### Mãos e pegadas
+
+Veja a [ficha completa](../assets/pegada.json) e o [SVG com camadas](../assets/pegada.svg). A mão do exemplo segura um cartão. A ordem de pintura é punho, dedos de trás, cartão e polegar. Os nomes indicam as camadas na ficha. O JSON do projeto usa os IDs `part0`, `part1` e assim por diante.
+
+Declare `hands` na raiz. Cada mão possui um `wrist`, uma contagem `count` e uma lista `digits` com uma entrada por dedo. Conte as divisões que o desenho realmente tem, incluindo o polegar. Cada entrada contém uma ou mais camadas alternativas para aquele dedo, descendentes do mesmo punho. Uma camada pode pertencer a apenas uma entrada. A oclusão acontece pela ordem das camadas. Mantenha o dedo ativo mesmo atrás do objeto.
+
+```json
+{"hands":[{"wrist":"Punho","count":4,"digits":[["Externo"],["Médio"],["Indicador"],["Polegar"]]}]}
+```
+
+No `rig`, `basis` é a inclinação da peça na arte, em graus de −360 a 360, padrão zero. Por exemplo, se um dedo aponta para a direita e o seu modelo aponta para cima, use `"basis":90` e anime `sy` para recolhê-lo ao longo do dedo. O pivô deve ficar na base da falange. Em poses que exigem dobras grandes, separe os segmentos e mantenha apenas a raiz do dedo em `digits`.
+
+No item de `pins` da cena, `axis` define um segundo par de pontos. O primeiro par fixa a posição. O segundo orienta o giro e ajusta a escala uniformemente no espaço do pai. Use vetores de comprimentos semelhantes e distantes entre si o bastante para evitar ampliações exageradas. Todos os pontos usam o desenho neutro em coordenadas do palco. `fade` suaviza a entrada e a saída. Uma regra em `checks` apenas mede.
+
+```json
+{
+  "part":"Punho","target":"Cartão","point":[304,219],"at":[304,219],
+  "axis":{"point":[304,195],"at":[304,195]},
+  "grip":{"back":"Médio","front":"Polegar","minPixels":40},
+  "start":0.26,"end":0.74,"fade":0.08
+}
+```
+
+A regra opcional `grip` requer dois dedos distintos do punho declarado em `part`. A ordem deve ser `back`, `target`, `front`. O teste renderiza separadamente cada uma das três camadas no palco de 640 × 430. Conta a interseção de cada dedo com o objeto, usando alfa de pelo menos 128/255. Cada interseção deve ter pelo menos `minPixels` pixels, por padrão 4. Use a camada que contém a superfície de contato, sem sombras e enfeites. Teste uma mão de cada vez em um objeto compartilhado. Para um gesto sem oposição, como apontar ou tocar uma tela, basta verificar o ponto de contato com `checks`.
+
+Em `contatos.json`, cada item de `cenas[].maos` mede uma camada ativa por dedo quando o punho está visível. Considera opacidade acima de 1% na grade de quadros, nas chaves das mãos e nos intervalos médios entre elas. A seção `pegadas` traz os mínimos de sobreposição durante os intervalos de contato, incluindo as duas pontas. O modo estrito falha diante de um dedo duplicado ou ausente, um contato fora da tolerância ou uma pegada abaixo do mínimo. A auditoria não infere o número de dedos num bitmap, não interpreta traços dentro de uma camada e não comprova a pressão física. Confira o desenho ampliado e a animação em velocidade baixa.
 
 ### Teste de silhueta
 

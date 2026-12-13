@@ -81,7 +81,29 @@ const jointIndex=(layers,key)=>{
     throw Error('Camada de contato inexistente: '+key);
   return +key.slice(4);
 };
-function validateContacts(layers,shot){
+// Each declared digit can have multiple drawings, but just one is active.
+// Count the thumb once. A mitten or claw may use a single slot.
+function validateHands(layers,hands=[]){
+  if(!Array.isArray(hands)||hands.length>layers.length)throw Error('Lista de mãos inválida.');
+  const taken=new Set();
+  for(const hand of hands){
+    const {wrist,count,digits}=hand||{};
+    jointIndex(layers,wrist);
+    if(taken.has(wrist)||!Number.isInteger(count)||count<1||count>layers.length||
+      !Array.isArray(digits)||digits.length!==count)throw Error('Confira o punho e o número de dedos.');
+    taken.add(wrist);
+    for(const choices of digits){
+      if(!Array.isArray(choices)||!choices.length)throw Error('Cada dedo precisa de uma camada.');
+      for(const part of choices){
+        let parent=layers[jointIndex(layers,part)].parent;
+        while(parent&&parent!==wrist)parent=layers[jointIndex(layers,parent)].parent;
+        if(!parent||taken.has(part))throw Error('Dedo repetido ou fora do punho em '+part+'.');
+        taken.add(part);
+      }
+    }
+  }
+}
+function validateContacts(layers,shot,hands=[]){
   const intervals=new Map();
   for(const field of ['pins','checks']){
     const rules=shot[field];
@@ -94,6 +116,20 @@ function validateContacts(layers,shot){
       if(!jointPoint(at)||(point!==undefined&&!jointPoint(point))||
          !bounded(start,0,1)||!bounded(end,start,1)||!bounded(fade,0,1)||
          !bounded(tolerance,0,640)||target===part)throw Error('Contato inválido em '+layer.name+'.');
+      if(rule.axis!==undefined){
+        const a=rule.axis;
+        if(!a||!jointPoint(a.point)||!jointPoint(a.at)||separation(a.point,jointAt(layers,part,point))<.01||
+          separation(a.at,at)<.01)throw Error('O segundo contato precisa de dois pontos distintos.');
+      }
+      if(rule.grip!==undefined){
+        const {front,back,minPixels=4}=rule.grip||{};
+        const hand=hands.find(h=>h.wrist===part),digits=hand?.digits.flat();
+        if(!target||!digits?.includes(front)||!digits.includes(back)||digits.includes(target)||
+          hand.digits.some(d=>d.includes(front)&&d.includes(back))||
+          !(jointIndex(layers,back)<jointIndex(layers,target)&&jointIndex(layers,target)<jointIndex(layers,front))||
+          !Number.isInteger(minPixels)||!bounded(minPixels,1,640*430))
+          throw Error('Confira a mão e a ordem de pintura da pegada em '+layer.name+'.');
+      }
       if(field==='checks')continue;
       if(layer.span)throw Error('Fixe a extremidade, não o segmento '+layer.name+'.');
       const list=intervals.get(part)||[];
@@ -111,6 +147,7 @@ function rigOrder(layers,pins=[]){
     if(pending.has(i))throw Error('Uma camada não pode ser ancestral de si mesma.');
     pending.add(i);
     const {parent,spring,span,px,py}=layers[i];
+    if(layers[i].basis!==undefined&&!bounded(layers[i].basis,-360,360))throw Error('Eixo local inválido.');
     if(span!==undefined){
       if(!span||!jointPoint(span.end)||Math.hypot(span.end[0]-px,span.end[1]-py)<.01||
         (span.point!==undefined&&!jointPoint(span.point))||
@@ -912,23 +949,44 @@ function engine(stage,project,art,recording=false) {
       const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
       const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
       world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
-        translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
+        translate(cx,cy)+rotate(angle+(lag?.angle||0)+(layer.basis||0))+scale+extra+
+        (layer.basis?rotate(-layer.basis):'')+translate(-cx,-cy);
       transform(nodes[key],world[key]);
       const pin=active.get(key);
       if(pin){
         const m=poseMatrix(nodes[key]);
-        const [x,y]=xy(m,jointAt(layers,key,pin.point));
-        const [u,v]=xy(pin.target?poseMatrix(nodes[pin.target]):stageToBody,pin.at);
+        const contact=jointAt(layers,key,pin.point);
+        const [x,y]=xy(m,contact);
+        const target=pin.target?poseMatrix(nodes[pin.target]):stageToBody;
+        const [u,v]=xy(target,pin.at);
         if(Number.isFinite(u+v)){
           const weight=weightAt(pin,t)*(prior.length?blend:1);
+          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
+          const offset=local[key].offset;
+          const pivot=xy(m,[cx,cy]);
+          if(pin.axis){
+            // In the parent's space, rotate and uniformly scale the hand
+            // about its first contact until the second landmark lines up.
+            const [a,b]=xy(inv,[x,y]),[c,d]=xy(inv,xy(m,pin.axis.point));
+            const [e,f]=xy(inv,[u,v]),[g,h]=xy(inv,xy(target,pin.axis.at));
+            const ratio=Math.hypot(g-e,h-f)/Math.hypot(c-a,d-b);
+            if(Number.isFinite(ratio)&&ratio>0){
+              const delta=Math.atan2(h-f,g-e)-Math.atan2(d-b,c-a);
+              const angle=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI*weight;
+              const zoom=1+(ratio-1)*weight;
+              const correction=new DOMMatrix().translate(a,b).rotate(angle).scale(zoom).translate(-a,-b);
+              m.preMultiplySelf(inv.inverse().multiply(correction).multiply(inv));
+              last[offset+2]+=angle;last[offset+3]*=zoom;
+            }
+          }
           const shiftX=(u-x)*weight,shiftY=(v-y)*weight;
           m.e+=shiftX;m.f+=shiftY;
           // If the next event interrupts this hold, blend from the actual
           // pinned position in parent space, not the underlying free pose.
-          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
           if(Number.isFinite(inv.a+inv.d)){
-            last[local[key].offset]+=inv.a*shiftX+inv.c*shiftY;
-            last[local[key].offset+1]+=inv.b*shiftX+inv.d*shiftY;
+            const after=xy(m,[cx,cy]),dx=after[0]-pivot[0],dy=after[1]-pivot[1];
+            last[offset]+=inv.a*dx+inv.c*dy;
+            last[offset+1]+=inv.b*dx+inv.d*dy;
           }
           world[key]=matrixText(m);
           transform(nodes[key],world[key]);
@@ -1074,7 +1132,7 @@ function validateProject(p){
   if(!p||p.version!==1||!Object.hasOwn(gestures,p.kind)||!validText(p.name)||!validText(p.role)
     ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
-  rigOrder(p.layers);validateStates(p);
+  rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
   if(p.connected!==undefined){
     if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
        new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
@@ -1104,7 +1162,7 @@ function validateProject(p){
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
-    validateContacts(p.layers,c);
+    validateContacts(p.layers,c,p.hands);
     if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||

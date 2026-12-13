@@ -39,6 +39,12 @@ python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mas
 
 Confira `.qa/apoio/contatos.json`. Além de medir as juntas, o teste isola a silhueta das peças escolhidas para encontrar partes visualmente soltas.
 
+Se houver mãos, confira também a [anatomia e a pegada](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas). O [exemplo do cartão](.agents/skills/animar-mascote/assets/pegada.json) usa três dedos atrás do papel e um polegar à frente. A skill mede a rotação, a sobreposição com o cartão e a quantidade de desenhos ativos por dedo.
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/pegada.json --out .qa/pegada --fps 60 --strict-contacts
+```
+
 ### Compartilhar a skill com outro agente
 
 ```sh
@@ -166,6 +172,7 @@ python estudio/testar_motor.py
 python estudio/testar_galeria.py
 python estudio/testar_v2.py
 python estudio/testar_contatos.py
+python estudio/testar_maos.py
 ```
 
 Se já tiver Chromium instalado, defina a variável de ambiente `CHROMIUM` com o caminho do executável.

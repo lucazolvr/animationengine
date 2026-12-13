@@ -460,23 +460,44 @@ function engine(stage,project,art,recording=false) {
       const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
       const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
       world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
-        translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
+        translate(cx,cy)+rotate(angle+(lag?.angle||0)+(layer.basis||0))+scale+extra+
+        (layer.basis?rotate(-layer.basis):'')+translate(-cx,-cy);
       transform(nodes[key],world[key]);
       const pin=active.get(key);
       if(pin){
         const m=poseMatrix(nodes[key]);
-        const [x,y]=xy(m,jointAt(layers,key,pin.point));
-        const [u,v]=xy(pin.target?poseMatrix(nodes[pin.target]):stageToBody,pin.at);
+        const contact=jointAt(layers,key,pin.point);
+        const [x,y]=xy(m,contact);
+        const target=pin.target?poseMatrix(nodes[pin.target]):stageToBody;
+        const [u,v]=xy(target,pin.at);
         if(Number.isFinite(u+v)){
           const weight=weightAt(pin,t)*(prior.length?blend:1);
+          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
+          const offset=local[key].offset;
+          const pivot=xy(m,[cx,cy]);
+          if(pin.axis){
+            // In the parent's space, rotate and uniformly scale the hand
+            // about its first contact until the second landmark lines up.
+            const [a,b]=xy(inv,[x,y]),[c,d]=xy(inv,xy(m,pin.axis.point));
+            const [e,f]=xy(inv,[u,v]),[g,h]=xy(inv,xy(target,pin.axis.at));
+            const ratio=Math.hypot(g-e,h-f)/Math.hypot(c-a,d-b);
+            if(Number.isFinite(ratio)&&ratio>0){
+              const delta=Math.atan2(h-f,g-e)-Math.atan2(d-b,c-a);
+              const angle=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI*weight;
+              const zoom=1+(ratio-1)*weight;
+              const correction=new DOMMatrix().translate(a,b).rotate(angle).scale(zoom).translate(-a,-b);
+              m.preMultiplySelf(inv.inverse().multiply(correction).multiply(inv));
+              last[offset+2]+=angle;last[offset+3]*=zoom;
+            }
+          }
           const shiftX=(u-x)*weight,shiftY=(v-y)*weight;
           m.e+=shiftX;m.f+=shiftY;
           // If the next event interrupts this hold, blend from the actual
           // pinned position in parent space, not the underlying free pose.
-          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
           if(Number.isFinite(inv.a+inv.d)){
-            last[local[key].offset]+=inv.a*shiftX+inv.c*shiftY;
-            last[local[key].offset+1]+=inv.b*shiftX+inv.d*shiftY;
+            const after=xy(m,[cx,cy]),dx=after[0]-pivot[0],dy=after[1]-pivot[1];
+            last[offset]+=inv.a*dx+inv.c*dy;
+            last[offset+1]+=inv.b*dx+inv.d*dy;
           }
           world[key]=matrixText(m);
           transform(nodes[key],world[key]);

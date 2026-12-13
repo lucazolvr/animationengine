@@ -890,7 +890,7 @@ function validateProject(p){
   if(!p||p.version!==1||!Object.hasOwn(gestures,p.kind)||!validText(p.name)||!validText(p.role)
     ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
-  rigOrder(p.layers);validateStates(p);
+  rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
   if(p.connected!==undefined){
     if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
        new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
@@ -920,7 +920,7 @@ function validateProject(p){
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
-    validateContacts(p.layers,c);
+    validateContacts(p.layers,c,p.hands);
     if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||

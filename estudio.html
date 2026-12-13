@@ -489,7 +489,29 @@ const jointIndex=(layers,key)=>{
     throw Error('Camada de contato inexistente: '+key);
   return +key.slice(4);
 };
-function validateContacts(layers,shot){
+// Each declared digit can have multiple drawings, but just one is active.
+// Count the thumb once. A mitten or claw may use a single slot.
+function validateHands(layers,hands=[]){
+  if(!Array.isArray(hands)||hands.length>layers.length)throw Error('Lista de mãos inválida.');
+  const taken=new Set();
+  for(const hand of hands){
+    const {wrist,count,digits}=hand||{};
+    jointIndex(layers,wrist);
+    if(taken.has(wrist)||!Number.isInteger(count)||count<1||count>layers.length||
+      !Array.isArray(digits)||digits.length!==count)throw Error('Confira o punho e o número de dedos.');
+    taken.add(wrist);
+    for(const choices of digits){
+      if(!Array.isArray(choices)||!choices.length)throw Error('Cada dedo precisa de uma camada.');
+      for(const part of choices){
+        let parent=layers[jointIndex(layers,part)].parent;
+        while(parent&&parent!==wrist)parent=layers[jointIndex(layers,parent)].parent;
+        if(!parent||taken.has(part))throw Error('Dedo repetido ou fora do punho em '+part+'.');
+        taken.add(part);
+      }
+    }
+  }
+}
+function validateContacts(layers,shot,hands=[]){
   const intervals=new Map();
   for(const field of ['pins','checks']){
     const rules=shot[field];
@@ -502,6 +524,20 @@ function validateContacts(layers,shot){
       if(!jointPoint(at)||(point!==undefined&&!jointPoint(point))||
          !bounded(start,0,1)||!bounded(end,start,1)||!bounded(fade,0,1)||
          !bounded(tolerance,0,640)||target===part)throw Error('Contato inválido em '+layer.name+'.');
+      if(rule.axis!==undefined){
+        const a=rule.axis;
+        if(!a||!jointPoint(a.point)||!jointPoint(a.at)||separation(a.point,jointAt(layers,part,point))<.01||
+          separation(a.at,at)<.01)throw Error('O segundo contato precisa de dois pontos distintos.');
+      }
+      if(rule.grip!==undefined){
+        const {front,back,minPixels=4}=rule.grip||{};
+        const hand=hands.find(h=>h.wrist===part),digits=hand?.digits.flat();
+        if(!target||!digits?.includes(front)||!digits.includes(back)||digits.includes(target)||
+          hand.digits.some(d=>d.includes(front)&&d.includes(back))||
+          !(jointIndex(layers,back)<jointIndex(layers,target)&&jointIndex(layers,target)<jointIndex(layers,front))||
+          !Number.isInteger(minPixels)||!bounded(minPixels,1,640*430))
+          throw Error('Confira a mão e a ordem de pintura da pegada em '+layer.name+'.');
+      }
       if(field==='checks')continue;
       if(layer.span)throw Error('Fixe a extremidade, não o segmento '+layer.name+'.');
       const list=intervals.get(part)||[];
@@ -519,6 +555,7 @@ function rigOrder(layers,pins=[]){
     if(pending.has(i))throw Error('Uma camada não pode ser ancestral de si mesma.');
     pending.add(i);
     const {parent,spring,span,px,py}=layers[i];
+    if(layers[i].basis!==undefined&&!bounded(layers[i].basis,-360,360))throw Error('Eixo local inválido.');
     if(span!==undefined){
       if(!span||!jointPoint(span.end)||Math.hypot(span.end[0]-px,span.end[1]-py)<.01||
         (span.point!==undefined&&!jointPoint(span.point))||
@@ -1320,23 +1357,44 @@ function engine(stage,project,art,recording=false) {
       const lag=layer.spring&&!reduced.matches?secondary(layer,key,project,shot,t,physical):null;
       const extra=lag?' scale('+number(1-lag.z*.5)+' '+number(1+lag.z)+')':'';
       world[key]=(parent?world[parent]:'')+lookAt+translate(tx+(lag?.x||0),ty+(lag?.y||0))+
-        translate(cx,cy)+rotate(angle+(lag?.angle||0))+scale+extra+translate(-cx,-cy);
+        translate(cx,cy)+rotate(angle+(lag?.angle||0)+(layer.basis||0))+scale+extra+
+        (layer.basis?rotate(-layer.basis):'')+translate(-cx,-cy);
       transform(nodes[key],world[key]);
       const pin=active.get(key);
       if(pin){
         const m=poseMatrix(nodes[key]);
-        const [x,y]=xy(m,jointAt(layers,key,pin.point));
-        const [u,v]=xy(pin.target?poseMatrix(nodes[pin.target]):stageToBody,pin.at);
+        const contact=jointAt(layers,key,pin.point);
+        const [x,y]=xy(m,contact);
+        const target=pin.target?poseMatrix(nodes[pin.target]):stageToBody;
+        const [u,v]=xy(target,pin.at);
         if(Number.isFinite(u+v)){
           const weight=weightAt(pin,t)*(prior.length?blend:1);
+          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
+          const offset=local[key].offset;
+          const pivot=xy(m,[cx,cy]);
+          if(pin.axis){
+            // In the parent's space, rotate and uniformly scale the hand
+            // about its first contact until the second landmark lines up.
+            const [a,b]=xy(inv,[x,y]),[c,d]=xy(inv,xy(m,pin.axis.point));
+            const [e,f]=xy(inv,[u,v]),[g,h]=xy(inv,xy(target,pin.axis.at));
+            const ratio=Math.hypot(g-e,h-f)/Math.hypot(c-a,d-b);
+            if(Number.isFinite(ratio)&&ratio>0){
+              const delta=Math.atan2(h-f,g-e)-Math.atan2(d-b,c-a);
+              const angle=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI*weight;
+              const zoom=1+(ratio-1)*weight;
+              const correction=new DOMMatrix().translate(a,b).rotate(angle).scale(zoom).translate(-a,-b);
+              m.preMultiplySelf(inv.inverse().multiply(correction).multiply(inv));
+              last[offset+2]+=angle;last[offset+3]*=zoom;
+            }
+          }
           const shiftX=(u-x)*weight,shiftY=(v-y)*weight;
           m.e+=shiftX;m.f+=shiftY;
           // If the next event interrupts this hold, blend from the actual
           // pinned position in parent space, not the underlying free pose.
-          const inv=parent?poseMatrix(nodes[parent]).inverse():new DOMMatrix();
           if(Number.isFinite(inv.a+inv.d)){
-            last[local[key].offset]+=inv.a*shiftX+inv.c*shiftY;
-            last[local[key].offset+1]+=inv.b*shiftX+inv.d*shiftY;
+            const after=xy(m,[cx,cy]),dx=after[0]-pivot[0],dy=after[1]-pivot[1];
+            last[offset]+=inv.a*dx+inv.c*dy;
+            last[offset+1]+=inv.b*dx+inv.d*dy;
           }
           world[key]=matrixText(m);
           transform(nodes[key],world[key]);
@@ -1356,7 +1414,7 @@ function engine(stage,project,art,recording=false) {
 function auditContacts(project,fps=60){
   const report={fps,amostras:0,falhas:0,cenas:[]};
   const layers=project.layers,links=layers.flatMap((l,i)=>l.span?[i]:[]);
-  if(!links.length&&!project.clips.some(c=>c.pins?.length||c.checks?.length))return report;
+  if(!links.length&&!project.hands?.length&&!project.clips.some(c=>c.pins?.length||c.checks?.length))return report;
   const actor=engine(document.createElement('div'),project,artFor(project),true);
   const animal=actor.svg.querySelector('#animal');
   const nodes=Object.fromEntries(layers.map((l,i)=>['part'+i,actor.svg.querySelector('#part'+i)]));
@@ -1365,8 +1423,20 @@ function auditContacts(project,fps=60){
     const contacts=[...(clip.pins||[]),...(clip.checks||[])];
     const times=new Set(Array.from({length:steps+1},(_,i)=>i/steps));
     for(const c of contacts){times.add(c.start??0);times.add(c.end??1)}
-    const results=new Map();
-    const row={cena:clip.name,instantes:times.size,medidas:[]};
+    const results=new Map(),row={cena:clip.name,medidas:[]};
+    const hands=project.hands||[];
+    if(hands.length){
+      row.maos=hands.map(h=>({punho:layers[jointIndex(layers,h.wrist)].name,dedos:h.count,amostras:0,falhas:0}));
+      // Inspect subframe switches and intervening overlaps, including short holds.
+      const keys=new Set(hands.flatMap(h=>[h.wrist,...h.digits.flat()]));
+      const edges=new Set([0,1]);
+      for(const key of keys)for(const p of clip.tracks?.[key]||[])edges.add(p.t);
+      let prev=0;
+      for(const t of [...edges].sort((a,b)=>a-b)){
+        times.add(t);times.add((prev+t)/2);prev=t;
+      }
+    }
+    row.instantes=times.size;
     report.cenas.push(row);
     function test(key,label,value,limit,t,visible=true){
       if(!results.has(key))results.set(key,{nome:label,amostras:0,falhas:0,maximoPx:0});
@@ -1389,6 +1459,19 @@ function auditContacts(project,fps=60){
         return xy(cache.get(key),jointAt(layers,key,point));
       }
       const visible=key=>!key||Number(nodes[key].getAttribute('opacity'))>.01;
+      hands.forEach((hand,i)=>{
+        if(!visible(hand.wrist))return;
+        const result=row.maos[i];
+        hand.digits.forEach((choices,digit)=>{
+          const active=choices.filter(visible);
+          result.amostras++;report.amostras++;
+          if(active.length!==1){
+            if(!result.falhas)result.primeiraFalha={t,quadro:Math.round(t*steps),dedo:digit+1,
+              motivo:active.length?'desenhos simultâneos':'dedo sem camada ativa',camadas:active};
+            result.falhas++;report.falhas++;
+          }
+        });
+      });
       for(const i of links){
         const part='part'+i,{name,span,parent,px,py}=layers[i];
         if(!visible(part)&&!visible(span.to))continue;
@@ -1405,6 +1488,8 @@ function auditContacts(project,fps=60){
         if(t<(c.start??0)||t>(c.end??1))return;
         const label=layers[jointIndex(layers,c.part)].name+' → '+(c.target?layers[jointIndex(layers,c.target)].name:'palco');
         test('c'+i,label,separation(pos(c.part,c.point),pos(c.target,c.at)),c.tolerance??.5,t,visible(c.part)&&visible(c.target));
+        if(c.axis)test('axis'+i,label+' · segundo ponto',separation(pos(c.part,c.axis.point),pos(c.target,c.axis.at)),
+          c.tolerance??.5,t,visible(c.part)&&visible(c.target));
       });
     }
     row.medidas=[...results.values()].map(m=>({...m,maximoPx:+m.maximoPx.toFixed(5)}));
@@ -1434,8 +1519,27 @@ function countIslands(pixels,w,h,queue){
   }
   return count;
 }
+// Free the decoded source after sampling. A unique data URL per pose keeps
+// thousands of SVG documents alive in the image cache during long reviews.
+async function rasterAlpha(svg,ctx,xml){
+  const {width:w,height:h}=ctx.canvas;
+  const image=new Image();
+  const url=URL.createObjectURL(new Blob([xml.serializeToString(svg)],{type:'image/svg+xml'}));
+  try{
+    image.src=url;
+    await image.decode();
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(image,0,0);
+    return ctx.getImageData(0,0,w,h).data;
+  }finally{
+    URL.revokeObjectURL(url);
+    image.removeAttribute('src');
+  }
+}
 async function reviewContacts(project,fps){
   const report=auditContacts(project,fps);
+  if(project.clips.some(c=>[...(c.pins||[]),...(c.checks||[])].some(p=>p.grip)))
+    await reviewGrips(project,fps,report);
   if(!project.connected)return report;
   const rig=engine(document.createElement('div'),project,artFor(project),true);
   const svg=rig.svg,animal=svg.querySelector('#animal');
@@ -1453,11 +1557,7 @@ async function reviewContacts(project,fps){
     const row={cena:shot.name,quadros:steps+1,falhas:0};
     for(let frame=0;frame<=steps;frame++){
       rig.render(shot,frame/steps,0,true);
-      const img=new Image();
-      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml.serializeToString(svg));
-      await img.decode();
-      ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0);
-      const groups=countIslands(ctx.getImageData(0,0,w,h).data,w,h,queue);
+      const groups=countIslands(await rasterAlpha(svg,ctx,xml),w,h,queue);
       report.amostras++;
       if(groups!==1){
         if(!row.falhas)row.primeiraFalha={quadro:frame,t:frame/steps,grupos:groups};
@@ -1467,6 +1567,61 @@ async function reviewContacts(project,fps){
     report.silhueta.push(row);
   }
   return report;
+}
+
+// Rasterize just the two opposing digits and the object, independently.
+// Checking the two intersections avoids a false pass from unrelated artwork
+// such as a palm touching a handle while the thumb is in the air.
+async function reviewGrips(project,fps,report){
+  const actor=engine(document.createElement('div'),project,artFor(project),true);
+  const svg=actor.svg,animal=svg.querySelector('#animal');
+  const nodes=new Map([...animal.children].map(n=>[n.id,n]));
+  const w=640,h=430,canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const xml=new XMLSerializer();
+  const isolated=svg.cloneNode(false);
+  isolated.setAttribute('width',w);isolated.setAttribute('height',h);
+  for(const item of [...svg.children])if(item.localName==='defs')isolated.append(item);
+  const holder=animal.parentNode.cloneNode(false),group=animal.cloneNode(false);
+  isolated.append(holder);holder.append(group);
+  async function alpha(key){
+    group.replaceChildren(nodes.get(key).cloneNode(true));
+    return rasterAlpha(isolated,ctx,xml);
+  }
+  function overlap(a,b){
+    let count=0;
+    for(let i=3;i<a.length;i+=4)if(a[i]>=128&&b[i]>=128)count++;
+    return count;
+  }
+  report.pegadas=[];
+  for(const clip of project.clips){
+    const steps=Math.ceil(fps*clip.duration/project.speed);
+    for(const pin of [...(clip.pins||[]),...(clip.checks||[])]){
+      if(!pin.grip)continue;
+      const {front,back,minPixels=4}=pin.grip,{start=0,end=1}=pin;
+      const name=k=>project.layers[jointIndex(project.layers,k)].name;
+      const row={cena:clip.name,punho:name(pin.part),objeto:name(pin.target),amostras:0,
+        limiarPx:minPixels,minFrentePx:Infinity,minTrasPx:Infinity,falhas:0};
+      report.pegadas.push(row);
+      const times=new Set([start,end]);
+      for(let n=Math.ceil(start*steps);n<=end*steps;n++)times.add(n/steps);
+      for(const t of [...times].sort((a,b)=>a-b)){
+        actor.render(clip,t,0,true);
+        holder.setAttribute('transform',matrixText(poseMatrix(animal.parentNode)));
+        group.setAttribute('transform',matrixText(poseMatrix(animal)));
+        const obj=await alpha(pin.target);
+        const frente=overlap(obj,await alpha(front)),tras=overlap(obj,await alpha(back));
+        row.minFrentePx=Math.min(row.minFrentePx,frente);
+        row.minTrasPx=Math.min(row.minTrasPx,tras);
+        row.amostras++;report.amostras++;
+        if(Math.min(frente,tras)<minPixels){
+          if(!row.falhas)row.primeiraFalha={t,quadro:Math.round(t*steps),frente,tras};
+          report.falhas++;row.falhas++;
+        }
+      }
+    }
+  }
 }
 
   // Each row is [time %, horizontal, vertical, angle, scale, opacity].
@@ -1822,7 +1977,7 @@ async function exportSVG(){
   const seconds=duration()/project.speed;
   if(seconds>180)throw Error('Divida a sequência em trechos de até 3 minutos para exportar em SVG.');
   const box=make('div'),e=engine(box,project,artFor(project),true);
-  const contacts=project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
+  const contacts=project.hands?.length||project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
   const count=Math.ceil(seconds*(contacts?60:30));
   // Keep a common clock for every constrained chain. Independently thinning
   // a parent's and a child's matrices can separate the same pair of anchors.
@@ -1835,7 +1990,8 @@ async function exportSVG(){
   project.layers.forEach((layer,i)=>{
     if(layer.span){include('part'+i);include(layer.span.to)}
   });
-  for(const shot of project.clips)for(const pin of shot.pins||[]){
+  for(const hand of project.hands||[])hand.digits.flat().forEach(include);
+  for(const shot of project.clips)for(const pin of [...(shot.pins||[]),...(shot.checks||[])]){
     include(pin.part);include(pin.target);
   }
   const samples=Array.from({length:count+1},(_,i)=>i);
@@ -2832,7 +2988,7 @@ function validateProject(p){
   if(!p||p.version!==1||!Object.hasOwn(gestures,p.kind)||!validText(p.name)||!validText(p.role)
     ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
-  rigOrder(p.layers);validateStates(p);
+  rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
   if(p.connected!==undefined){
     if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
        new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
@@ -2862,7 +3018,7 @@ function validateProject(p){
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
-    validateContacts(p.layers,c);
+    validateContacts(p.layers,c,p.hands);
     if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||

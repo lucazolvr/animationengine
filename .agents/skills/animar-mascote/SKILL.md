@@ -47,6 +47,19 @@ Identifique o que sustenta o peso e quem move cada objeto. Se a personagem ofere
 python scripts/animar.py assets/articulacoes.json --out /tmp/revisao-articulacoes --fps 60 --strict-contacts
 ```
 
+### Mãos, patas e objetos
+
+Antes de desenhar, registre por lado a quantidade de dedos da referência, a posição do polegar e a orientação da palma. Conte o polegar uma vez. Se a mão estiver fechada ou fora do quadro, registre o que inferiu. Respeite a anatomia de luvas sem divisões, garras e pinças. Preserve a mesma anatomia nas poses seguintes.
+
+1. Desenhe a palma, os dedos de trás e os da frente em camadas separadas. Prenda cada raiz à palma ou ao punho. Prefira um desenho articulado por dedo. Ao dobrar um dedo inclinado, defina o eixo local com `basis`. Evite sobrepor duas mãos inteiras durante a transição.
+2. Ensaie a ação com o objeto parado. Abra a mão na aproximação, encoste a palma, curve os dedos, apoie o polegar, mova o objeto e só então desfaça o contato. Para soltar, alivie a pressão e abra a mão antes de afastá-la. Crie poses próprias para uma folha, uma alça ou um controle. Se houver duas mãos, dê a cada uma seu próprio ponto de apoio no objeto.
+3. Se o objeto girar, fixe dois pontos com `axis`. Coloque o objeto entre os dedos de trás e o polegar em uma pinça. Use `hands` para identificar cada dedo e `grip` para conferir a sobreposição. Meça à parte a ponta que aciona um botão com `checks`. Veja o [guia de pegadas](references/ficha.md#mãos-e-pegadas) e o [cartão animado](assets/pegada.json).
+4. Compare os dois lados em tamanho de uso e com zoom. Avance um quadro por vez na entrada, pressão máxima, troca e saída. Verifique dedos extras aparentes, contornos que se fundem, punhos torcidos e objetos que atravessam a palma. As contagens usam as camadas declaradas. O formato do desenho ainda exige uma revisão visual.
+
+```sh
+python scripts/animar.py assets/pegada.json --out /tmp/revisao-pegada --fps 60 --strict-contacts
+```
+
 ## 4. Gere e refine
 
 Crie a ficha com os eventos combinados. Use a sugestão do motor como primeira versão e desenhe trajetórias próprias para os contatos importantes. Dê nomes claros às camadas. Edite `tracks` para sincronizar duas peças no mesmo tempo normalizado. Use o mínimo de partículas que ajude a ação a ser entendida.

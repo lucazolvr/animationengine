@@ -4,7 +4,7 @@ async function exportSVG(){
   const seconds=duration()/project.speed;
   if(seconds>180)throw Error('Divida a sequência em trechos de até 3 minutos para exportar em SVG.');
   const box=make('div'),e=engine(box,project,artFor(project),true);
-  const contacts=project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
+  const contacts=project.hands?.length||project.layers.some(l=>l.span)||project.clips.some(c=>c.pins?.length);
   const count=Math.ceil(seconds*(contacts?60:30));
   // Keep a common clock for every constrained chain. Independently thinning
   // a parent's and a child's matrices can separate the same pair of anchors.
@@ -17,7 +17,8 @@ async function exportSVG(){
   project.layers.forEach((layer,i)=>{
     if(layer.span){include('part'+i);include(layer.span.to)}
   });
-  for(const shot of project.clips)for(const pin of shot.pins||[]){
+  for(const hand of project.hands||[])hand.digits.flat().forEach(include);
+  for(const shot of project.clips)for(const pin of [...(shot.pins||[]),...(shot.checks||[])]){
     include(pin.part);include(pin.target);
   }
   const samples=Array.from({length:count+1},(_,i)=>i);

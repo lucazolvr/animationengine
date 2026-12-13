@@ -12,7 +12,8 @@ if not studio.exists():
     studio=root.parents[2]/'estudio.html'
 files = [
     'SKILL.md', 'requirements.txt', 'agents/openai.yaml', 'scripts/animar.py',
-    'scripts/empacotar.py', 'assets/exemplo.json', 'assets/estados.json', 'assets/articulacoes.json', 'assets/articulacoes.svg', 'references/ficha.md'
+    'scripts/empacotar.py', 'assets/exemplo.json', 'assets/estados.json', 'assets/articulacoes.json', 'assets/articulacoes.svg',
+    'assets/pegada.json', 'assets/pegada.svg', 'references/ficha.md'
 ]
 args.destino.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(args.destino, 'w', ZIP_DEFLATED) as zipout:
