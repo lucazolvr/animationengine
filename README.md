@@ -1,25 +1,131 @@
-# Estúdio de Mascotes
+<h1 align="center">Estúdio de Mascotes</h1>
 
-Crie animações em camadas e faça um personagem reagir ao que acontece na sua aplicação. O Lume consulta a agenda e marca uma reserva. A Pipa entrega uma carta. O Pingo floresce quando a meta é atingida.
+<p align="center">
+  Crie animações em camadas e faça seu mascote reagir ao que acontece no seu app.<br>
+  <strong>Editor offline · Motor JS · Skill para agentes</strong>
+</p>
 
-**Funciona offline.** Baixe o projeto, extraia a pasta e abra `estudio.html` no navegador. O editor, a galeria e o motor já vêm prontos para uso.
+<p align="center">
+  <a href="https://github.com/lucazolvr/animationengine/archive/refs/heads/main.zip"><strong>↓ Baixar ZIP</strong></a> &nbsp;·&nbsp;
+  <a href="LEIA-ME.md">Guia</a> &nbsp;·&nbsp;
+  <a href="MOTOR.md">API</a> &nbsp;·&nbsp;
+  <a href=".agents/skills/animar-mascote/SKILL.md">Skill</a>
+</p>
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/trio.jpg">
-  <img src="docs/trio.webp" width="1152" alt="O Lume confirma uma reserva, a Pipa entrega uma carta e o Pingo floresce.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/trio.jpg">
+    <img src="docs/trio.webp" width="1152" alt="Lume confirma um horário no calendário, Pipa entrega uma carta e Pingo abre uma flor.">
+  </picture>
+</p>
 
-[Guia de animação](LEIA-ME.md) · [API JavaScript](MOTOR.md) · [Planejamento de gestos](contexto/ADAPTAR.md) · [Exemplos](exemplos/)
+## Experimente no navegador
 
-## Animar com um agente
+Extraia o ZIP e abra **`galeria.html`** no navegador. Escolha um gesto, reduza a velocidade para **0,25×** e toque no personagem para rever a ação. A galeria e o editor funcionam offline, sem instalação.
 
-A [skill animar-mascote](.agents/skills/animar-mascote/SKILL.md) ensina o agente a identificar o contexto do produto, planejar uma ação, organizar as partes do personagem, gerar o movimento e revisar as poses. O agente pode usar uma cópia local deste repositório. A arte do trabalho fica no ambiente de execução.
+| Mascote | Experimente na galeria | Arquivo |
+| :--- | :--- | :--- |
+| **Lume** | Alterne entre **Confirmar** e **Conflito**. Observe o calendário. | [SVG](exemplos/lume-animado.svg) |
+| **Pipa** | Compare o caminho da carta em **Entregar** e **Devolver**. | [SVG](exemplos/pipa-animado.svg) |
+| **Pingo** | Toque em **Regar** e depois em **Florescer**. Acompanhe as folhas. | [SVG](exemplos/pingo-animado.svg) |
 
-> Use $animar-mascote com o SVG que anexei. Crie uma reação de espera, outra de sucesso e outra de erro para o meu aplicativo. Preserve a silhueta. Revise o contato e as transições. Entregue o HTML transparente, o arquivo do Estúdio e uma folha de poses.
+### Do evento à reação
 
-### Fazer um primeiro teste
+Abra **`estudio.html`**, selecione **Lume** e procure **Testar eventos**.
 
-Na raiz da cópia local, com Python 3.10 ou posterior, execute os comandos abaixo. Se já usa o Chromium do sistema, defina `CHROMIUM` e pule a instalação desse navegador.
+1. Clique em **Consultar agenda**. O Lume continua procurando um horário enquanto espera a resposta.
+2. Clique em **Reserva feita**. O pincel desenha a confirmação no calendário.
+3. Repita a consulta e escolha **Horário ocupado**. A mesma espera ganha outro desfecho.
+
+Para criar uma sequência, escolha um gesto em **Movimentos**, ajuste a expressão e o olhar e clique em **Adicionar à sequência**. Em **Sequência**, ajuste a duração da cena e use **−1** e **+1** para conferir o movimento quadro a quadro.
+
+> [!IMPORTANT]
+> Antes de fechar a aba, use **Exportar → Salvar projeto editável**. O editor mantém as alterações na memória da aba. Para continuar depois, escolha **Abrir projeto** e selecione o JSON salvo.
+
+## Anime seu próprio personagem
+
+**Que detalhe do personagem pode mostrar o que aconteceu?** Para representar uma rega, faça o Pingo olhar para a gota, inclinar o caule e abrir a flor. Deixe as folhas terminarem o movimento por último.
+
+1. **Prepare a arte.** Em **Importar mascote**, use um SVG com até 128 grupos nomeados no primeiro nível ou até 10 imagens PNG, WebP ou JPG alinhadas, do fundo para a frente. Uma imagem achatada se move como uma peça única. Veja [como o Pingo foi separado em camadas](estudio/pingo/pingo.svg).
+2. **Ligue as partes.** Em **Configurar camadas → Hierarquia e física**, faça as folhas acompanharem o caule. Posicione o eixo de rotação na junção e use a mola para as folhas continuarem se movendo depois que o caule parar.
+3. **Crie o gesto.** Em **Movimentos → Criar pelo contexto**, descreva um evento e escolha a peça que inicia a ação. As sugestões usam regras locais. Para ajustar o resultado, abra **Editar gesto selecionado → Curvas e comparação**.
+4. **Teste a reação.** Use o lápis ao lado de **Testar eventos** para associar cada evento a um gesto e escolher a resposta ao toque.
+
+<details>
+<summary><strong>Como usar um vídeo de referência para acertar o ritmo</strong></summary>
+
+Em **Criar gesto → Estudar um vídeo de referência**, selecione um trecho com uma ação e clique em **Analisar ritmo**. O gráfico mostra onde a imagem mais varia. Marque **Usar o ritmo ao gerar poses** e clique em **Gerar poses** para aproximar o movimento mais rápido desse instante.
+
+Você escolhe quais partes se movem e revisa as poses. O vídeo fica no navegador e fora das exportações.
+
+</details>
+
+<details>
+<summary><strong>Mais exemplos para explorar na pasta extraída</strong></summary>
+
+| Arquivo | O que testar |
+| --- | --- |
+| `contexto.html` | Planeje uma reação e baixe o roteiro antes de abrir o editor. |
+| `dist/lume.html` | Explore nove expressões, o olhar, o salto e o toque prolongado. |
+| `exemplos/controle.html` | Mude o olhar da Pipa durante o voo da carta. Gesto, expressão, olhar, corpo e efeito têm controles independentes. |
+| `estudio/pingo/projeto.json` | Abra o projeto no Estúdio para editar as poses da flor. |
+
+[Planejamento de gestos](contexto/ADAPTAR.md) · [Guia do editor](LEIA-ME.md) · [Camadas e movimentos](MOTOR.md#camadas-e-movimentos)
+
+</details>
+
+## Use no seu app
+
+| Quero… | Formato | Como usar |
+| --- | --- | --- |
+| Continuar editando | **JSON** | Abra o projeto no Estúdio ou passe o objeto ao motor. |
+| Reagir ao toque e a eventos | **HTML interativo** | Use o player transparente e a API `window.mascote`. |
+| Exibir uma cena pronta | **SVG animado** | Use uma tag `<img>`. Cada exportação admite até três minutos de animação. |
+
+### Uma animação em uma linha
+
+```html
+<img src="./exemplos/pingo-animado.svg" width="280" alt="Pingo recebe água e floresce">
+```
+
+### Uma reação controlada por JavaScript
+
+Salve este exemplo como `demo.html` ao lado de `motor-mascotes.js` e abra o arquivo. O botão simula uma meta atingida. A biblioteca já inclui os três personagens.
+
+```html
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Jardim do Pingo</title>
+<div id="jardim" style="max-width: 360px"></div>
+<button id="meta">Simular meta atingida</button>
+<p id="estado" role="status"></p>
+
+<script src="./motor-mascotes.js"></script>
+<script>
+  const pingo = MotorMascotes.montar(document.getElementById('jardim'), 'pingo')
+
+  document.getElementById('meta').onclick = () => {
+    pingo.evento('Meta atingida')
+    document.getElementById('estado').textContent = 'Meta de rega atingida!'
+  }
+</script>
+</html>
+```
+
+Em produção, dispare o evento quando o aplicativo confirmar o resultado. Mantenha o texto de status visível. Se a pessoa preferir movimento reduzido, o motor exibe uma pose estática.
+
+Para experimentar uma espera com dois finais, abra `exemplos/agenda.html`. O [guia da API](MOTOR.md#incorporar-o-lume) mostra como conectar o Lume a uma reserva real e ignorar respostas atrasadas.
+
+## Anime com um agente
+
+A [skill `animar-mascote`](.agents/skills/animar-mascote/SKILL.md) orienta o agente a estudar o produto, planejar gestos, organizar a arte em camadas e verificar o resultado. Abra o repositório em um agente compatível com skills, anexe sua arte e experimente este pedido.
+
+> Use $animar-mascote com o SVG anexo. O mascote do meu app de leitura é um marcador de página. Anime três momentos. Ele procura a última página lida, espera a sincronização e comemora uma meta. Preserve a silhueta e confira se a ponta continua presa ao livro. Entregue o HTML transparente, o projeto editável e uma folha de poses.
+
+### Gere um exemplo com o Pingo
+
+Use **Python 3.10+** e execute os comandos na raiz do repositório. Se já tiver Chromium, defina `CHROMIUM` com o caminho do executável e pule a instalação do navegador.
 
 ```sh
 python -m pip install -r requirements-test.txt
@@ -27,145 +133,71 @@ python -m playwright install chromium
 python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/exemplo.json --out .qa/pingo
 ```
 
-Abra `.qa/pingo/player.html` para assistir e `.qa/pingo/estudio.html` para editar. Confira as poses em `poses-01.jpg`. A [ficha de entrada](.agents/skills/animar-mascote/references/ficha.md) descreve os campos, opções de exportação e limites. Use a ficha [estados.json](.agents/skills/animar-mascote/assets/estados.json) para testar o Lume com a [API de sinais](MOTOR.md#estados-e-sinais).
+Abra **`.qa/pingo/player.html`** para ver o Pingo sentir a brisa, receber água e florescer. Na mesma pasta, `estudio.html` abre o projeto para edição e `poses-01.jpg` mostra sete instantes de cada cena.
 
-### Testar braços, mãos e apoio dos pés
+<details>
+<summary><strong>Testar mãos, pés e objetos a 60 quadros por segundo</strong></summary>
 
-Para um personagem que pega objetos ou muda o peso de um pé para o outro, separe as extremidades e marque o início e o fim do contato. O [guia de articulações](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio) explica como fixar a sola, prender uma luva a uma alça e medir o alcance. Rode este exemplo geométrico na raiz do projeto.
+O [exemplo de apoio](.agents/skills/animar-mascote/assets/articulacoes.json) mede as articulações e o contato com o chão. No [exemplo de pegada](.agents/skills/animar-mascote/assets/pegada.json), três dedos ficam atrás do cartão e o polegar passa à frente.
 
 ```sh
 python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/articulacoes.json --out .qa/apoio --fps 60 --strict-contacts
-```
-
-Confira `.qa/apoio/contatos.json`. Além de medir as juntas, o teste isola a silhueta das peças escolhidas para encontrar partes visualmente soltas.
-
-Se houver mãos, confira também a [anatomia e a pegada](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas). O [exemplo do cartão](.agents/skills/animar-mascote/assets/pegada.json) usa três dedos atrás do papel e um polegar à frente. A skill mede a rotação, a sobreposição com o cartão e a quantidade de desenhos ativos por dedo.
-
-```sh
 python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/pegada.json --out .qa/pegada --fps 60 --strict-contacts
 ```
 
-### Compartilhar a skill com outro agente
+Abra `contatos.json` em cada pasta de saída. As verificações cobrem os pontos e as peças indicados na ficha. Confira também a silhueta, o instante em que a mão toca o objeto e a volta ao repouso no player.
+
+[Articulações e apoio](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio) · [Mãos e pegadas](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas)
+
+</details>
+
+<details>
+<summary><strong>Exportar vídeo, WebM transparente ou Lottie</strong></summary>
+
+Acrescente uma das opções ao comando de geração. Use outra pasta em `--out` para manter as saídas anteriores.
+
+| Opção | Resultado |
+| --- | --- |
+| `--media mp4 webm --fps 60` | MP4 com fundo claro e WebM com transparência em players compatíveis. Requer FFmpeg com H.264 e VP9. |
+| `--media lottie --fps 24` | Lottie com um PNG embutido por quadro. O arquivo pode ficar grande. Guarde o JSON do Estúdio para editar as camadas. |
+
+[Formatos e limites](.agents/skills/animar-mascote/references/ficha.md#saídas-e-verificação)
+
+</details>
+
+<details>
+<summary><strong>Levar a skill para outro agente</strong></summary>
 
 ```sh
 python .agents/skills/animar-mascote/scripts/empacotar.py .qa/animar-mascote.zip
 ```
 
-O ZIP inclui o editor offline, instruções e exemplos. Extraia a pasta `animar-mascote` no diretório de skills do agente. Em um projeto do Codex, use `.agents/skills/`. Se o agente não tiver descoberta de skills, peça que leia o `SKILL.md` extraído e execute o script localmente. Instale as dependências do `requirements.txt` da skill. Agentes sem execução de código podem preparar o roteiro e a ficha.
+O ZIP inclui o editor offline, as instruções e os exemplos. Extraia a pasta `animar-mascote` no diretório de skills do agente. No Codex, use `.agents/skills/` no projeto de destino. Instale as dependências do `requirements.txt` da skill.
 
-## Recursos da versão 2
+Se o agente não descobrir a skill automaticamente, peça que leia o `SKILL.md` extraído. Agentes com execução de código podem gerar os arquivos. Os demais podem criar o roteiro e a [ficha de animação](.agents/skills/animar-mascote/references/ficha.md).
 
-- Em **Movimentos → Criar pelo contexto**, descreva um evento, confira a sugestão e escolha a peça e o objeto. Há 17 movimentos e nove modelos de reação. A sugestão usa regras locais e os nomes das partes existentes.
-- Em **Configurar camadas → Hierarquia e física**, escolha uma peça, indique a camada a acompanhar e ajuste a mola. Esse painel aparece no Pingo e em arte importada.
-- Em **Criar gesto → Curvas e comparação**, ajuste a curva até a próxima pose, veja as poses vizinhas, copie e inverta uma trilha ou marque um impacto.
-- Em **Ajustar tempo e intensidade**, mude o número de partículas, a direção, a gravidade, a velocidade e a duração. Os oito efeitos incluem vento, água, poeira, pó colorido e fogos.
-- Os projetos continuam usando o JSON de versão 1 com campos opcionais. Esta versão lê projetos anteriores e aceita até 128 camadas SVG e 256 eventos.
-
-## Primeiros passos
-
-No GitHub, clique em **Code → Download ZIP** e extraia o conteúdo. Abra um dos arquivos abaixo na pasta extraída. O GitHub exibe o código dos arquivos HTML quando você clica neles no repositório.
-
-| Arquivo | O que você pode fazer |
-| --- | --- |
-| `estudio.html` | Importar um personagem, criar gestos e editar a sequência. |
-| `galeria.html` | Testar três gestos por personagem, comparar velocidades e baixar cada projeto. |
-| `exemplos/controle.html` | Controlar Lume, Pipa e Pingo com JavaScript na mesma página. |
-| `contexto.html` | Planejar a reação do personagem a um evento e baixar o roteiro. |
-| `dist/lume.html` | Testar as nove expressões do Lume, o olhar, o salto e o toque prolongado. |
-
-### Faça o Lume confirmar uma reserva
-
-1. Abra `estudio.html` e selecione **Lume**.
-2. Em **Testar eventos**, clique em **Consultar agenda**. O Lume continua procurando um horário até receber uma resposta.
-3. Clique em **Reserva feita** e observe o pincel desenhar a confirmação. Repita a consulta e escolha **Horário ocupado** para comparar as reações.
-4. Em **Movimentos**, escolha um gesto e ajuste expressão, olhar, corpo e efeito. Clique em **Adicionar à sequência** para guardar essa combinação como cena.
-5. Em **Sequência**, clique em uma cena para ajustar a duração ou a ordem. Use **Reproduzir** e revise os detalhes com os botões **−1** e **+1**.
-
-> **Salve antes de fechar a aba.** Use **Exportar → Salvar projeto editável**. Para continuar mais tarde, use **Abrir projeto** e selecione o JSON. As alterações ficam na memória da aba até serem exportadas.
-
-### Anime seu próprio mascote
-
-1. Escolha um gesto que faça sentido para o personagem. No Pingo, por exemplo, a folha gira na junção com o caule quando recebe uma gota.
-2. Clique em **Importar mascote**. Use um SVG simples com até 128 grupos no nível principal ou até 10 imagens PNG, WebP ou JPG alinhadas no mesmo tamanho, do fundo para a frente. Uma única imagem achatada se move inteira.
-3. Em **Configurar camadas**, indique quais peças representam os olhos, a boca e a parte que acompanha o impulso. Veja o [SVG em camadas do Pingo](estudio/pingo/pingo.svg).
-4. Em **Criar gesto**, escolha uma parte e ajuste o centro de rotação. Use **Gerar poses** ou mova a peça diretamente no palco em instantes diferentes. Repita para as outras partes e clique em **Salvar gesto e adicionar à sequência**.
-5. No lápis ao lado de **Testar eventos**, associe cada evento a um gesto. Escolha a reação ao toque e se o personagem deve começar em repouso.
-
-Se tiver um vídeo de referência, abra **Criar gesto → Estudar um vídeo de referência**. Marque um trecho e clique em **Analisar ritmo**. A ferramenta mede a variação visual para sugerir o momento de maior movimento. Você escolhe as partes e as poses. O vídeo é processado no navegador e fica fora das exportações.
-
-## Escolha o formato de saída
-
-| Formato | Quando usar |
-| --- | --- |
-| **JSON** | Reabrir o projeto no editor ou carregar o personagem no motor JavaScript. |
-| **HTML interativo** | Usar o personagem com fundo transparente, reação ao toque e controle pela API `window.mascote`. |
-| **SVG animado** | Mostrar uma sequência pronta como imagem, sem JavaScript. O limite é de três minutos por exportação. |
-
-Para colocar um SVG em uma página, use uma imagem externa. Assim os identificadores das camadas ficam isolados.
-
-```html
-<img src="./exemplos/pingo-animado.svg" width="280" alt="O Pingo recebe água e floresce">
-```
-
-O executor da skill também gera **MP4** e **WebM transparente** com FFmpeg. Acrescente `--media mp4 webm --fps 60` ao comando de geração. Para Lottie, use `--media lottie --fps 24`. Essa exportação embute uma imagem PNG por quadro e pode ficar grande. Para edição em camadas, use o JSON do Estúdio.
-
-## Conecte o mascote à sua aplicação
-
-Copie `motor-mascotes.js` para a pasta da página. Salve o exemplo abaixo como `demo.html` ao lado da biblioteca e abra no navegador. Os três botões simulam eventos locais. Para testar sem copiar o código, abra [exemplos/agenda.html](exemplos/agenda.html).
-
-```html
-<!doctype html>
-<html lang="pt-BR">
-<meta charset="utf-8">
-<title>Agenda do Lume</title>
-<div id="lume" style="max-width:420px;aspect-ratio:640/430"></div>
-<div id="acoes"></div>
-<p id="estado" role="status"></p>
-<script src="./motor-mascotes.js"></script>
-<script>
-  const lume = MotorMascotes.montar(document.getElementById('lume'), 'lume')
-  for (const nome of lume.eventos()) {
-    const botao = document.createElement('button')
-    botao.textContent = nome
-    botao.onclick = () => {
-      lume.evento(nome)
-      document.getElementById('estado').textContent = nome
-    }
-    document.getElementById('acoes').append(botao)
-  }
-</script>
-</html>
-```
-
-Em produção, dispare `lume.evento('Reserva feita')` só depois de o sistema confirmar a operação. Mantenha a resposta visível em texto. Com a preferência de movimento reduzido ativa, o motor mostra uma pose estática.
-
-Para experimentar a Pipa ou o Pingo, use `'pipa'` ou `'pingo'` como segundo argumento de `montar`. Consulte [MOTOR.md](MOTOR.md) para controlar expressão, olhar, corpo e efeitos, importar um projeto próprio e interromper uma ação.
+</details>
 
 ## Desenvolvimento
 
-Os HTMLs prontos e a biblioteca são gerados a partir das pastas `src/`, `contexto/` e `estudio/`. Edite os arquivos-fonte para preservar as alterações na próxima geração.
+Edite os arquivos-fonte. O comando `python build.py` gera os HTMLs e a biblioteca JavaScript usando a biblioteca padrão do Python.
+
+<details>
+<summary><strong>Mapa do código e testes</strong></summary>
 
 | Onde editar | Responsabilidade |
 | --- | --- |
-| `estudio/motor.js` e `estudio/canais.js` | Interpolação, movimento, expressão e efeitos. |
-| `estudio/biblioteca.js` e `estudio/galeria.html` | Personagens e controles da galeria. |
-| `estudio/editor.js` e `estudio/painel.js` | Interface, sequência, eventos e análise de ritmo. |
-| `estudio/biblioteca.js` e `estudio/svg-export.js` | Integração JavaScript e exportação de SVG. |
-| `src/` e `contexto/` | Arte e interações do Lume e planejador de cenas. |
+| [src/](src/) e [contexto/](contexto/) | Arte e interações do Lume, planejamento de cenas. |
+| [editor.js](estudio/editor.js) e [painel.js](estudio/painel.js) | Interface, sequência, eventos e análise de ritmo. |
+| [motor.js](estudio/motor.js) e [canais.js](estudio/canais.js) | Interpolação, expressão, corpo e efeitos. |
+| [rig.js](estudio/rig.js) e [contatos.js](estudio/contatos.js) | Hierarquia, articulações e verificação de contatos. |
+| [biblioteca.js](estudio/biblioteca.js) e [svg-export.js](estudio/svg-export.js) | Integração JavaScript e exportação SVG. |
+| [scripts da skill](.agents/skills/animar-mascote/scripts/) | Geração, revisão e empacotamento. |
 
-Na raiz do projeto, use Python 3 para gerar os arquivos. Esta etapa usa apenas a biblioteca padrão.
+Com as dependências e o Chromium instalados, execute na raiz do projeto.
 
 ```sh
 python build.py
-```
-
-### Testes
-
-Para executar os testes em um ambiente Python com Playwright, Pillow e Chromium, rode os comandos abaixo na raiz.
-
-```sh
-python -m pip install -r requirements-test.txt
-python -m playwright install chromium
 python testar.py
 python estudio/testar.py
 python estudio/testar_motor.py
@@ -175,4 +207,12 @@ python estudio/testar_contatos.py
 python estudio/testar_maos.py
 ```
 
-Se já tiver Chromium instalado, defina a variável de ambiente `CHROMIUM` com o caminho do executável.
+</details>
+
+---
+
+<p align="center">
+  <a href="LEIA-ME.md">Guia do editor</a> &nbsp;·&nbsp;
+  <a href="MOTOR.md#estados-e-sinais">Estados e sinais</a> &nbsp;·&nbsp;
+  <a href=".agents/skills/animar-mascote/references/ficha.md">Ficha da skill</a>
+</p>
