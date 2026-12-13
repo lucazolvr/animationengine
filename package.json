@@ -1,0 +1,20 @@
+{
+  "name": "animar-mascote",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Instala a skill animar-mascote e o Estúdio no Codex local",
+  "engines": { "node": ">=18" },
+  "bin": { "animar-mascote": "cli/instalar.cjs" },
+  "files": [
+    "cli/instalar.cjs",
+    "cli/instalar.py",
+    "estudio.html",
+    ".agents/skills/animar-mascote/SKILL.md",
+    ".agents/skills/animar-mascote/requirements.txt",
+    ".agents/skills/animar-mascote/agents/openai.yaml",
+    ".agents/skills/animar-mascote/scripts/*.py",
+    ".agents/skills/animar-mascote/references/*.md",
+    ".agents/skills/animar-mascote/assets/*.json",
+    ".agents/skills/animar-mascote/assets/*.svg"
+  ]
+}
