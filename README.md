@@ -1,15 +1,16 @@
 <h1 align="center">Estúdio de Mascotes</h1>
 
 <p align="center">
-  Crie animações em camadas e faça seu mascote reagir ao que acontece no seu app.<br>
-  <strong>Editor offline · Motor JS · Skill para agentes</strong>
+  <strong>Transforme eventos do seu app em gestos do personagem.</strong><br>
+  Anime em camadas no editor offline, controle as reações com JavaScript<br>
+  ou trabalhe com um agente usando a skill <code>animar-mascote</code>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/lucazolvr/animationengine/archive/refs/heads/main.zip"><strong>↓ Baixar ZIP</strong></a> &nbsp;·&nbsp;
-  <a href="LEIA-ME.md">Guia</a> &nbsp;·&nbsp;
-  <a href="MOTOR.md">API</a> &nbsp;·&nbsp;
-  <a href="#instale-com-npx">Skill</a>
+  <a href="https://github.com/lucazolvr/animationengine/archive/refs/heads/main.zip"><strong>↓ Baixar o Estúdio</strong></a> &nbsp; · &nbsp;
+  <a href="#instale-com-npx">Instalar a skill</a> &nbsp; · &nbsp;
+  <a href="#use-no-seu-app">Integrar ao app</a> &nbsp; · &nbsp;
+  <a href="MOTOR.md">API</a>
 </p>
 
 <p align="center">
@@ -21,56 +22,120 @@
 
 ## Experimente no navegador
 
-Extraia o ZIP e abra **`galeria.html`** no navegador. Escolha um gesto, reduza a velocidade para **0,25×** e toque no personagem para rever a ação. A galeria e o editor funcionam offline, sem instalação.
+Extraia o ZIP e abra **`galeria.html`**. Escolha um gesto, mude a velocidade para **0,25×** e toque no personagem para repetir. A galeria e o editor funcionam offline, sem instalar dependências.
 
-| Mascote | Experimente na galeria | Arquivo |
-| :--- | :--- | :--- |
-| **Lume** | Alterne entre **Confirmar** e **Conflito**. Observe o calendário. | [SVG](exemplos/lume-animado.svg) |
-| **Pipa** | Compare o caminho da carta em **Entregar** e **Devolver**. | [SVG](exemplos/pipa-animado.svg) |
-| **Pingo** | Toque em **Regar** e depois em **Florescer**. Acompanhe as folhas. | [SVG](exemplos/pingo-animado.svg) |
+| Personagem | Experimente | SVG animado |
+| --- | --- | --- |
+| **Lume** | Alterne entre **Confirmar** e **Conflito** e observe a marca no calendário. | [Lume](exemplos/lume-animado.svg) |
+| **Pipa** | Compare o caminho da carta em **Entregar** e **Devolver**. | [Pipa](exemplos/pipa-animado.svg) |
+| **Pingo** | Passe de **Regar** para **Florescer** e observe o movimento das folhas. | [Pingo](exemplos/pingo-animado.svg) |
 
-### Do evento à reação
+**Para editar**, abra `estudio.html`. Selecione o Lume e, em **Testar eventos**, clique em **Consultar agenda**. Enquanto ele procura um horário, escolha **Reserva feita** ou **Horário ocupado**. Repita a consulta para comparar os dois finais.
 
-Abra **`estudio.html`**, selecione **Lume** e procure **Testar eventos**.
+> [!TIP]
+> Salve em **Exportar → Salvar projeto editável** antes de fechar a aba. Para continuar em outro dia, use **Abrir projeto** e selecione o JSON.
 
-1. Clique em **Consultar agenda**. O Lume continua procurando um horário enquanto espera a resposta.
-2. Clique em **Reserva feita**. O pincel desenha a confirmação no calendário.
-3. Repita a consulta e escolha **Horário ocupado**. A mesma espera ganha outro desfecho.
+## Anime com um agente
 
-Para criar uma sequência, escolha um gesto em **Movimentos**, ajuste a expressão e o olhar e clique em **Adicionar à sequência**. Em **Sequência**, ajuste a duração da cena e use **−1** e **+1** para conferir o movimento quadro a quadro.
+### Instale com npx
 
-> [!IMPORTANT]
-> Antes de fechar a aba, use **Exportar → Salvar projeto editável**. O editor mantém as alterações na memória da aba. Para continuar depois, escolha **Abrir projeto** e selecione o JSON salvo.
+Você precisa de **Node.js 18+**, **Git**, **Python 3.10+** com `venv` e `pip` e acesso à internet. Abra o terminal no computador onde usa o Codex e execute o comando abaixo.
 
-## Anime seu próprio personagem
+```sh
+npx github:lucazolvr/animationengine
+```
 
-**Que detalhe do personagem pode mostrar o que aconteceu?** Para representar uma rega, faça o Pingo olhar para a gota, inclinar o caule e abrir a flor. Deixe as folhas terminarem o movimento por último.
+Ao ver **Skill verificada**, abra uma **nova sessão do Codex**, anexe a arte e experimente este pedido.
 
-1. **Prepare a arte.** Em **Importar mascote**, use um SVG com até 128 grupos nomeados no primeiro nível ou até 10 imagens PNG, WebP ou JPG alinhadas, do fundo para a frente. Uma imagem achatada se move como uma peça única. Veja [como o Pingo foi separado em camadas](estudio/pingo/pingo.svg).
-2. **Ligue as partes.** Em **Configurar camadas → Hierarquia e física**, faça as folhas acompanharem o caule. Posicione o eixo de rotação na junção e use a mola para as folhas continuarem se movendo depois que o caule parar.
-3. **Crie o gesto.** Em **Movimentos → Criar pelo contexto**, descreva um evento e escolha a peça que inicia a ação. As sugestões usam regras locais. Para ajustar o resultado, abra **Editar gesto selecionado → Curvas e comparação**.
-4. **Teste a reação.** Use o lápis ao lado de **Testar eventos** para associar cada evento a um gesto e escolher a resposta ao toque.
+> Use $animar-mascote com o SVG anexo. Meu personagem é um marcador de página. Faça a ponta procurar a última linha lida, esperar a sincronização e comemorar uma meta. Mantenha a base presa ao livro. Mostre as poses e teste o gesto em tela pequena. Entregue um player transparente, o projeto editável e os arquivos de retomada.
 
 <details>
-<summary><strong>Como usar um vídeo de referência para acertar o ritmo</strong></summary>
+<summary><strong>Onde a skill fica instalada e como atualizar</strong></summary>
 
-Em **Criar gesto → Estudar um vídeo de referência**, selecione um trecho com uma ação e clique em **Analisar ritmo**. O gráfico mostra onde a imagem mais varia. Marque **Usar o ritmo ao gerar poses** e clique em **Gerar poses** para aproximar o movimento mais rápido desse instante.
+O instalador copia a skill e o editor para `~/.agents/skills/animar-mascote`. Cria um ambiente Python isolado, instala Playwright e Pillow e procura Chromium e FFmpeg compatíveis. Se necessário, baixa esses componentes. No Linux, o Chromium pode precisar de bibliotecas do sistema.
 
-Você escolhe quais partes se movem e revisa as poses. O vídeo fica no navegador e fora das exportações.
+- **Só neste projeto** — rode `npx github:lucazolvr/animationengine --project` na raiz do projeto de destino. O próprio repositório do Estúdio já inclui a skill.
+- **Verificar** — repita o comando de instalação. O teste renderiza três cenas do Pingo em uma pasta temporária.
+- **Atualizar** — se o instalador detectar mudanças, mova a instalação antiga para um backup fora da pasta de skills e execute o comando novamente.
+- **Remover** — mova a pasta da skill para fora de `.agents/skills`. O cache de navegadores do Playwright fica disponível para outros projetos.
+
+</details>
+
+### Continue em outra conversa
+
+A instalação pelo npx fica no computador onde o comando rodou. **O npx não instala a skill no ChatGPT web.** Se o ambiente já tiver acesso ao repositório, indique o caminho do [SKILL.md](.agents/skills/animar-mascote/SKILL.md). Para levar a skill a outro ambiente, gere um ZIP na raiz do repositório com Python 3.10+.
+
+```sh
+python .agents/skills/animar-mascote/scripts/empacotar.py .qa/animar-mascote.zip
+```
+
+Anexe o ZIP da skill e um segundo ZIP com os arquivos do personagem. Para renderizar, o agente precisa executar código e ter acesso às [dependências](.agents/skills/animar-mascote/requirements.txt) e ao Chromium.
+
+| Arquivo | O que preserva |
+| --- | --- |
+| `projeto.json` | Arte, camadas, articulações e movimentos da versão aprovada. |
+| `retomada.json` | Notas de direção e caminho do projeto. Mantenha os dois JSONs na mesma pasta. |
+| HTML, CSS e JavaScript da interação | Botões, objetos e eventos da página que participam do gesto. |
+| Uma prévia aprovada | Referência para comparar a expressão, o contato e o ritmo. |
+
+> Leia `animar-mascote/SKILL.md` e `references/direcao.md` no ZIP. Reproduza primeiro a cena de `retomada.json`. Compare a pose inicial e o contato mais difícil com a prévia aprovada. Depois crie uma variação, teste na interface e revise a 60 fps. Preserve os arquivos originais.
+
+## Por dentro de uma cena
+
+Na **Primeira rega**, o Pingo acompanha as gotas com os olhos. A folha cede, o vaso se comprime e a flor se abre. O **+1** pertence à página e acompanha a flor mesmo quando o tamanho da tela muda.
+
+![Quatro poses do Pingo em 2,4 segundos. Olhar aos 0,36 s, contato a 1,01 s, flor aberta a 1,42 s e repouso a 2,26 s.](docs/primeira-rega.svg)
+
+Na versão **2.1**, a [ficha da cena](.agents/skills/animar-mascote/assets/direcao.json) usa `authored: true` para reproduzir as trilhas desenhadas por camada. A [página de exemplo](.agents/skills/animar-mascote/assets/interacao.html) usa `pose()` para selecionar o instante e `ponto('Flor')` para posicionar o indicador. [Veja a integração com a interface](MOTOR.md#coordenar-um-gesto-com-a-interface).
+
+### Experimente uma interação do início ao fim
+
+Na raiz do repositório, com Python 3.10+ e um ambiente virtual ativo, execute os comandos abaixo no Bash ou PowerShell. Se já tiver Chromium, defina `CHROMIUM` com o caminho do executável e pule a instalação do navegador.
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/direcao.json --out .qa/rega --fps 60 --review-motion
+cp .agents/skills/animar-mascote/assets/interacao.html .qa/rega/
+```
+
+Abra **`.qa/rega/interacao.html`** e clique em **Regar agora**. A pasta também contém o player, o componente JavaScript e o Estúdio com o projeto carregado.
+
+- **Confira o movimento** em `detalhes-01-01.jpg`. Cada linha mostra um instante da ação com dois quadros de cada lado.
+- **Investigue possíveis falhas** em `movimento.json`. O [relatório](.agents/skills/animar-mascote/references/ficha.md#revisão-de-movimento) aponta recortes, quadros vazios e diferenças entre poses. Confira o ritmo e a expressão no player.
+- **Reabra a cena aprovada** usando o arquivo de retomada como entrada. Escolha uma pasta vazia a cada execução para preservar as versões anteriores.
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .qa/rega/retomada.json --out .qa/revisao
+```
+
+<details>
+<summary><strong>Testar mãos, pés e objetos a 60 quadros por segundo</strong></summary>
+
+O [exemplo de apoio](.agents/skills/animar-mascote/assets/articulacoes.json) mede as articulações e o contato com o chão. No [exemplo de pegada](.agents/skills/animar-mascote/assets/pegada.json), três dedos ficam atrás do cartão e o polegar passa à frente.
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/articulacoes.json --out .qa/apoio --fps 60 --strict-contacts
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/pegada.json --out .qa/pegada --fps 60 --strict-contacts
+```
+
+Abra `contatos.json` em cada pasta de saída. As verificações cobrem os pontos e as peças indicados na ficha. Confira também a silhueta, o instante em que a mão toca o objeto e a volta ao repouso no player.
+
+[Articulações e apoio](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio) · [Mãos e pegadas](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas)
 
 </details>
 
 <details>
-<summary><strong>Mais exemplos para explorar na pasta extraída</strong></summary>
+<summary><strong>Exportar vídeo, WebM transparente ou Lottie</strong></summary>
 
-| Arquivo | O que testar |
+Acrescente uma das opções ao comando de geração. Use outra pasta em `--out` para manter as saídas anteriores.
+
+| Opção | Resultado |
 | --- | --- |
-| `contexto.html` | Planeje uma reação e baixe o roteiro antes de abrir o editor. |
-| `dist/lume.html` | Explore nove expressões, o olhar, o salto e o toque prolongado. |
-| `exemplos/controle.html` | Mude o olhar da Pipa durante o voo da carta. Gesto, expressão, olhar, corpo e efeito têm controles independentes. |
-| `estudio/pingo/projeto.json` | Abra o projeto no Estúdio para editar as poses da flor. |
+| `--media mp4 webm --fps 60` | MP4 com fundo claro e WebM com transparência em players compatíveis. Requer FFmpeg com H.264 e VP9. |
+| `--media lottie --fps 24` | Lottie com um PNG embutido por quadro. O arquivo pode ficar grande. Guarde o JSON do Estúdio para editar as camadas. |
 
-[Planejamento de gestos](contexto/ADAPTAR.md) · [Guia do editor](LEIA-ME.md) · [Camadas e movimentos](MOTOR.md#camadas-e-movimentos)
+[Formatos e limites](.agents/skills/animar-mascote/references/ficha.md#saídas-e-verificação)
 
 </details>
 
@@ -117,105 +182,37 @@ Em produção, dispare o evento quando o aplicativo confirmar o resultado. Mante
 
 Para experimentar uma espera com dois finais, abra `exemplos/agenda.html`. O [guia da API](MOTOR.md#incorporar-o-lume) mostra como conectar o Lume a uma reserva real e ignorar respostas atrasadas.
 
-## Anime com um agente
+## Anime seu próprio personagem
 
-A [skill `animar-mascote`](.agents/skills/animar-mascote/SKILL.md) orienta o agente a estudar o produto, planejar gestos, organizar a arte em camadas e verificar o resultado. Abra o repositório em um agente compatível com skills, anexe sua arte e experimente este pedido.
+**Que detalhe do personagem pode mostrar o que aconteceu?** Para representar uma rega, faça o Pingo olhar para a gota, inclinar o caule e abrir a flor. Deixe as folhas terminarem o movimento por último.
 
-> Use $animar-mascote com o SVG anexo. O mascote do meu app de leitura é um marcador de página. Anime três momentos. Ele procura a última página lida, espera a sincronização e comemora uma meta. Preserve a silhueta e confira se a ponta continua presa ao livro. Entregue o HTML transparente, o projeto editável e uma folha de poses.
+1. **Prepare a arte.** Em **Importar mascote**, use um SVG com até 128 grupos nomeados no primeiro nível ou até 10 imagens PNG, WebP ou JPG alinhadas, do fundo para a frente. Uma imagem achatada se move como uma peça única. Veja [como o Pingo foi separado em camadas](estudio/pingo/pingo.svg).
+2. **Ligue as partes.** Em **Configurar camadas → Hierarquia e física**, faça as folhas acompanharem o caule. Posicione o eixo de rotação na junção e use a mola para as folhas continuarem se movendo depois que o caule parar.
+3. **Crie o gesto.** Em **Movimentos → Criar pelo contexto**, descreva um evento e escolha a peça que inicia a ação. As sugestões usam regras locais. Para ajustar o resultado, abra **Editar gesto selecionado → Curvas e comparação**.
+4. **Teste a reação.** Use o lápis ao lado de **Testar eventos** para associar cada evento a um gesto e escolher a resposta ao toque.
 
-### Continue em outra conversa
-
-A versão 2.1 inclui um [roteiro de direção](.agents/skills/animar-mascote/references/direcao.md), uma [cena desenhada por camada](.agents/skills/animar-mascote/assets/direcao.json) e um [exemplo de integração com HTML](.agents/skills/animar-mascote/assets/interacao.html). O aplicativo usa o mesmo instante para animar a flor e posicionar um indicador na tela.
-
-Ao retomar um trabalho, leve o **projeto aprovado**, o **registro de direção** e os **fontes da interação**. A ficha aceita notas em `direction`. O executor guarda essas notas em `retomada.json`. Mantenha esse arquivo ao lado de `projeto.json` e use-o como ficha para reproduzir a versão aprovada. Em uma conversa com execução de código que não tenha acesso à sua instalação, anexe também o ZIP portátil descrito abaixo. Uma forma de começar é pedir o seguinte.
-
-> Leia animar-mascote/SKILL.md e references/direcao.md. Confira primeiro a pose neutra e a ação com o contato mais difícil. Use as referências anexas, desenhe as trilhas por camada, teste a interação no tamanho real e revise o movimento a 60 fps. Entregue a prévia, o projeto e os arquivos para retomar o trabalho.
-
-### Instale com npx
-
-No computador onde usa o Codex, abra o terminal e execute o comando abaixo. Você precisa de **Node.js 18+ com npx**, **Git**, **Python 3.10+ com venv e pip** e internet na instalação.
-
-```sh
-npx github:lucazolvr/animationengine
-```
-
-O instalador copia a skill e o editor para `~/.agents/skills/animar-mascote`, cria um ambiente Python isolado e instala Playwright e Pillow. Aproveita Chromium e FFmpeg compatíveis ou baixa os componentes necessários. No Linux, o Chromium pode precisar de bibliotecas adicionais do sistema.
-
-Ao ver **Skill verificada**, abra uma nova sessão do Codex e digite `$animar-mascote`. A instalação vale para o usuário desse computador. Ela não adiciona comandos às conversas do ChatGPT na web.
+Em **Movimentos**, escolha **Adicionar à sequência**. Ajuste a duração na aba **Sequência** e use **−1** e **+1** para conferir os quadros vizinhos.
 
 <details>
-<summary><strong>Instalar apenas no projeto, verificar ou remover</strong></summary>
+<summary><strong>Como usar um vídeo de referência para acertar o ritmo</strong></summary>
 
-- **Projeto** — na raiz do projeto de destino, execute `npx github:lucazolvr/animationengine --project`. A pasta de destino será `.agents/skills/animar-mascote` no projeto. Este repositório já contém a skill em código-fonte.
-- **Verificação** — o instalador renderiza três cenas do Pingo em uma pasta temporária. Repetir o comando com a mesma versão testa a instalação existente.
-- **Atualização** — se os arquivos mudarem, o instalador preserva a cópia existente. Mova a pasta da skill para um backup fora do diretório de skills e repita o comando.
-- **Remoção** — mova a pasta instalada para fora de `.agents/skills`. O cache compartilhado de navegadores do Playwright é mantido.
+Em **Criar gesto → Estudar um vídeo de referência**, selecione um trecho com uma ação e clique em **Analisar ritmo**. O gráfico mostra onde a imagem mais varia. Marque **Usar o ritmo ao gerar poses** e clique em **Gerar poses** para aproximar o movimento mais rápido desse instante.
 
-</details>
-
-### Alternativa manual no repositório
-
-Use **Python 3.10+** e execute os comandos na raiz do repositório. Se já tiver Chromium, defina `CHROMIUM` com o caminho do executável e pule a instalação do navegador.
-
-```sh
-python -m pip install -r requirements-test.txt
-python -m playwright install chromium
-python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/exemplo.json --out .qa/pingo
-```
-
-Abra **`.qa/pingo/player.html`** para ver o Pingo sentir a brisa, receber água e florescer. Na mesma pasta, `estudio.html` abre o projeto para edição e `poses-01.jpg` mostra sete instantes de cada cena.
-
-### Experimente uma interação do início ao fim
-
-Na raiz do repositório, gere a cena e coloque o HTML de demonstração ao lado do componente.
-
-```sh
-python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/direcao.json --out .qa/rega --fps 60 --review-motion
-cp .agents/skills/animar-mascote/assets/interacao.html .qa/rega/
-```
-
-Abra `.qa/rega/interacao.html`. Toque em **Regar agora**. Veja a folha ceder e o indicador acompanhar a flor. Em `detalhes-01-01.jpg`, cada linha mostra dois quadros antes e depois de um instante de interesse. Confira o [relatório de movimento](.agents/skills/animar-mascote/references/ficha.md#revisão-de-movimento) antes de ajustar os tempos.
-
-<details>
-<summary><strong>Testar mãos, pés e objetos a 60 quadros por segundo</strong></summary>
-
-O [exemplo de apoio](.agents/skills/animar-mascote/assets/articulacoes.json) mede as articulações e o contato com o chão. No [exemplo de pegada](.agents/skills/animar-mascote/assets/pegada.json), três dedos ficam atrás do cartão e o polegar passa à frente.
-
-```sh
-python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/articulacoes.json --out .qa/apoio --fps 60 --strict-contacts
-python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/pegada.json --out .qa/pegada --fps 60 --strict-contacts
-```
-
-Abra `contatos.json` em cada pasta de saída. As verificações cobrem os pontos e as peças indicados na ficha. Confira também a silhueta, o instante em que a mão toca o objeto e a volta ao repouso no player.
-
-[Articulações e apoio](.agents/skills/animar-mascote/references/ficha.md#articulações-e-apoio) · [Mãos e pegadas](.agents/skills/animar-mascote/references/ficha.md#mãos-e-pegadas)
+Você escolhe quais partes se movem e revisa as poses. O vídeo fica no navegador e fora das exportações.
 
 </details>
 
 <details>
-<summary><strong>Exportar vídeo, WebM transparente ou Lottie</strong></summary>
+<summary><strong>Mais exemplos para explorar na pasta extraída</strong></summary>
 
-Acrescente uma das opções ao comando de geração. Use outra pasta em `--out` para manter as saídas anteriores.
-
-| Opção | Resultado |
+| Arquivo | O que testar |
 | --- | --- |
-| `--media mp4 webm --fps 60` | MP4 com fundo claro e WebM com transparência em players compatíveis. Requer FFmpeg com H.264 e VP9. |
-| `--media lottie --fps 24` | Lottie com um PNG embutido por quadro. O arquivo pode ficar grande. Guarde o JSON do Estúdio para editar as camadas. |
+| `contexto.html` | Planeje uma reação e baixe o roteiro antes de abrir o editor. |
+| `dist/lume.html` | Explore nove expressões, o olhar, o salto e o toque prolongado. |
+| `exemplos/controle.html` | Mude o olhar da Pipa durante o voo da carta. Gesto, expressão, olhar, corpo e efeito têm controles independentes. |
+| `estudio/pingo/projeto.json` | Abra o projeto no Estúdio para editar as poses da flor. |
 
-[Formatos e limites](.agents/skills/animar-mascote/references/ficha.md#saídas-e-verificação)
-
-</details>
-
-<details>
-<summary><strong>Levar a skill para outro agente</strong></summary>
-
-```sh
-python .agents/skills/animar-mascote/scripts/empacotar.py .qa/animar-mascote.zip
-```
-
-O ZIP inclui o editor offline, as instruções e os exemplos. Extraia a pasta `animar-mascote` no diretório de skills do agente. No Codex, use `.agents/skills/` no projeto de destino. Instale as dependências do `requirements.txt` da skill.
-
-Se o agente não descobrir a skill automaticamente, peça que leia o `SKILL.md` extraído. Agentes com execução de código podem gerar os arquivos. Os demais podem criar o roteiro e a [ficha de animação](.agents/skills/animar-mascote/references/ficha.md).
+[Planejamento de gestos](contexto/ADAPTAR.md) · [Guia do editor](LEIA-ME.md) · [Camadas e movimentos](MOTOR.md#camadas-e-movimentos)
 
 </details>
 
@@ -256,6 +253,7 @@ python estudio/testar_direcao.py
 ---
 
 <p align="center">
+  <a href=".agents/skills/animar-mascote/references/direcao.md">Direção de cena</a> &nbsp;·&nbsp;
   <a href="LEIA-ME.md">Guia do editor</a> &nbsp;·&nbsp;
   <a href="MOTOR.md#estados-e-sinais">Estados e sinais</a> &nbsp;·&nbsp;
   <a href=".agents/skills/animar-mascote/references/ficha.md">Ficha da skill</a>
