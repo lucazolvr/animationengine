@@ -9,7 +9,7 @@
   <a href="https://github.com/lucazolvr/animationengine/archive/refs/heads/main.zip"><strong>↓ Baixar ZIP</strong></a> &nbsp;·&nbsp;
   <a href="LEIA-ME.md">Guia</a> &nbsp;·&nbsp;
   <a href="MOTOR.md">API</a> &nbsp;·&nbsp;
-  <a href=".agents/skills/animar-mascote/SKILL.md">Skill</a>
+  <a href="#instale-com-npx">Skill</a>
 </p>
 
 <p align="center">
@@ -123,7 +123,29 @@ A [skill `animar-mascote`](.agents/skills/animar-mascote/SKILL.md) orienta o age
 
 > Use $animar-mascote com o SVG anexo. O mascote do meu app de leitura é um marcador de página. Anime três momentos. Ele procura a última página lida, espera a sincronização e comemora uma meta. Preserve a silhueta e confira se a ponta continua presa ao livro. Entregue o HTML transparente, o projeto editável e uma folha de poses.
 
-### Gere um exemplo com o Pingo
+### Instale com npx
+
+No computador onde usa o Codex, abra o terminal e execute o comando abaixo. Você precisa de **Node.js 18+ com npx**, **Git**, **Python 3.10+ com venv e pip** e internet na instalação.
+
+```sh
+npx github:lucazolvr/animationengine
+```
+
+O instalador copia a skill e o editor para `~/.agents/skills/animar-mascote`, cria um ambiente Python isolado e instala Playwright e Pillow. Aproveita Chromium e FFmpeg compatíveis ou baixa os componentes necessários. No Linux, o Chromium pode precisar de bibliotecas adicionais do sistema.
+
+Ao ver **Skill verificada**, abra uma nova sessão do Codex e digite `$animar-mascote`. A instalação vale para o usuário desse computador. Ela não adiciona comandos às conversas do ChatGPT na web.
+
+<details>
+<summary><strong>Instalar apenas no projeto, verificar ou remover</strong></summary>
+
+- **Projeto** — na raiz do projeto de destino, execute `npx github:lucazolvr/animationengine --project`. A pasta de destino será `.agents/skills/animar-mascote` no projeto. Este repositório já contém a skill em código-fonte.
+- **Verificação** — o instalador renderiza três cenas do Pingo em uma pasta temporária. Repetir o comando com a mesma versão testa a instalação existente.
+- **Atualização** — se os arquivos mudarem, o instalador preserva a cópia existente. Mova a pasta da skill para um backup fora do diretório de skills e repita o comando.
+- **Remoção** — mova a pasta instalada para fora de `.agents/skills`. O cache compartilhado de navegadores do Playwright é mantido.
+
+</details>
+
+### Alternativa manual no repositório
 
 Use **Python 3.10+** e execute os comandos na raiz do repositório. Se já tiver Chromium, defina `CHROMIUM` com o caminho do executável e pule a instalação do navegador.
 
@@ -194,7 +216,9 @@ Edite os arquivos-fonte. O comando `python build.py` gera os HTMLs e a bibliotec
 | [biblioteca.js](estudio/biblioteca.js) e [svg-export.js](estudio/svg-export.js) | Integração JavaScript e exportação SVG. |
 | [scripts da skill](.agents/skills/animar-mascote/scripts/) | Geração, revisão e empacotamento. |
 
-Com as dependências e o Chromium instalados, execute na raiz do projeto.
+Para testar o instalador npx em uma pasta temporária, execute `python cli/testar.py`. Esse teste baixa dependências.
+
+Com as dependências e o Chromium instalados, execute as suítes do motor na raiz do projeto.
 
 ```sh
 python build.py

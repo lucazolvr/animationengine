@@ -269,7 +269,8 @@ def movie(page, p, path, types, fps, w, h):
             opts = ['-c:v','libvpx-vp9','-b:v','0','-crf','26','-auto-alt-ref','0',
                     '-pix_fmt','yuva420p','-speed','4'] if fmt == 'webm' else [
                     '-c:v','libx264','-pix_fmt','yuv420p','-crf','17','-movflags','+faststart']
-            cmd = ['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pixel_format',
+            local = Path(sys.executable).with_name('ffmpeg.exe' if os.name == 'nt' else 'ffmpeg')
+            cmd = [str(local) if local.is_file() else 'ffmpeg','-loglevel','error','-y','-f','rawvideo','-pixel_format',
                    'rgba' if fmt == 'webm' else 'rgb24','-video_size',f'{w}x{h}',
                    '-framerate',str(fps),'-i','-','-threads','4',*opts,str(path/f'filme.{fmt}')]
             writers.append((fmt, subprocess.Popen(cmd, stdin=subprocess.PIPE)))
