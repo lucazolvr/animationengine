@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotos da turma</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;margin:0;background:#f3f2fc;color:#231f40}
+main{width:min(96%,670px);margin:4vh auto;padding:18px;border-radius:24px;background:white}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.045em}
+#palco{position:relative;aspect-ratio:640/430}
+#ator{position:absolute;inset:0}
+button{color:white;padding:.68rem 1rem;border:none;background:#5748dc;border-radius:99px;cursor:pointer;font:inherit}
+#destino{position:absolute;left:62%;top:31%;transform:translate(-50%,-50%);padding:0;width:30px;height:30px;background:#ed5967}
+#destino.alto{left:56%;top:25%}
+#destino.longe{left:91%;top:18%}
+#cartao{position:absolute;border-radius:4px;background:#ffd055;color:#231f40;font-weight:bold;transform:translate(-50%,-50%);pointer-events:none;padding:2px 6px;font-size:.75rem}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<main>
+<h1>Fotos da turma</h1>
+<div id="palco">
+<div id="ator"></div>
+<button id="destino" aria-label="Mover alvo">+</button>
+<span id="cartao" hidden>9/10</span>
+</div>
+<nav>
+<button id="foto">Tirar foto</button>
+<button id="apontar">Apontar</button>
+<button id="enviar">Entregar cartão</button>
+<button id="parar">Cancelar</button>
+</nav>
+<p id="aviso" role="status">Demonstração local. Toque no + para mover o alvo.</p>
+</main>
+<script src="./componente.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const actor=MascoteExportado.montar(el('ator'));
+const notice=text=>{el('aviso').textContent=text};
+const target=el('destino'),card=el('cartao');
+let position=0,delivered=false;
+function clear(){
+  actor.repouso();
+  actor.slot('foto',null);
+  delivered=false;
+  card.hidden=true;
+}
+function place(){
+  const box=el('palco').getBoundingClientRect(),r=target.getBoundingClientRect();
+  const p=delivered?{x:r.left+r.width/2,y:r.top+r.height/2}:actor.ponto('Mão direita');
+  if(!p)return;
+  card.style.left=p.x-box.left+'px';card.style.top=p.y-box.top+'px';
+}
+function point(){
+  actor.acompanhar(target,{arm:'Braço direito',hand:'Mão direita',reach:106});
+  requestAnimationFrame(()=>notice(actor.alvo()==='ok'?'Alvo ao alcance.':'Esse alvo está longe demais.'));
+}
+target.onclick=()=>{
+  position=(position+1)%3;target.className=['','alto','longe'][position];
+  if(!card.hidden)place();
+  else point();
+};
+el('apontar').onclick=()=>{clear();point()};
+el('foto').onclick=()=>{
+  clear();notice('Preparando a câmera…');actor.evento('Selfie');
+};
+el('enviar').onclick=()=>{
+  clear();actor.evento('Folhear');point();card.hidden=false;place();
+};
+el('parar').onclick=()=>{clear();notice('Ação cancelada.')};
+actor.assinar('marcador',({cena,marcador})=>{
+  if(cena==='Selfie'&&marcador==='Flash'){
+    // Sample portrait drawn locally. The example never requests camera access.
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    c.width=92;c.height=148;
+    ctx.fillStyle='#ffe296';ctx.fillRect(0,0,92,148);
+    ctx.fillStyle='#6952dc';ctx.beginPath();ctx.arc(46,65,32,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='white';for(const x of [32,60])ctx.fillRect(x,56,7,13);
+    actor.slot('foto',c.toDataURL());notice('Retrato ilustrado no celular.');
+  }
+  if(cena==='Folhear'&&marcador==='Entregar'){
+    delivered=actor.alvo()==='ok';card.hidden=!delivered;place();
+    notice(delivered?'Cartão entregue.':'Aproxime o alvo para entregar.');
+    actor.soltarAlvo();
+  }
+});
+window.addEventListener('resize',place);
+</script>
+</html>

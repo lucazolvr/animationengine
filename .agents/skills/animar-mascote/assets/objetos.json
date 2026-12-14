@@ -1,0 +1,44 @@
+{
+  "source": "articulacoes.svg",
+  "name": "Ateliê",
+  "accessories": [
+    {"kind":"celular","id":"meu","align":"pega","at":[400,181],"scale":0.86},
+    {"kind":"celular","id":"outro","at":[196,207],"scale":0.66,"mirror":true},
+    {"kind":"livro","id":"livro","at":[318,333],"scale":0.78},
+    {"kind":"lapis","id":"lapis","at":[362,314],"angle":135,"scale":0.68}
+  ],
+  "rig": {
+    "Braço direito":{"parent":"Corpo","px":347,"py":197,"span":{"to":"Mão direita","end":[400,181],"range":[20,106]}},
+    "Mão direita":{"parent":"Corpo","px":400,"py":181},
+    "Peça":{"hidden":true}
+  },
+  "slots": {
+    "meu.foto":{"id":"foto","type":"image","box":[400,127,46,74],"radius":5},
+    "Corpo":{"id":"placar","type":"text","initial":"9/10","box":[284,180,72,34],"color":"#ffffff"}
+  },
+  "direction":{
+    "size":[160,108],
+    "identidade":"Corpo violeta com mãos arredondadas. Não desenhar dedos na luva.",
+    "expressoes":["olhar direto","curiosidade"],
+    "acessorios":["meu","outro","livro","lapis"],
+    "contatos":["meu.pega","livro.esquerda","livro.direita","lapis.ponta"],
+    "events":{
+      "Selfie":{"gatilho":"Tocar em Tirar foto","espera":"Erguer o celular","resultado":"Exibir o retrato no Flash","interrupcao":"Descartar foto pendente"},
+      "Folhear":{"gatilho":"Pedir o próximo cartão","espera":"Virar a folha","resultado":"Entregar quando a mão alcançar o alvo","interrupcao":"Retirar o cartão"},
+      "Anotar":{"gatilho":"Marcar alternativa","espera":"Aguardar correção","resultado":"Mostrar apenas a opção marcada","interrupcao":"Trocar a seleção sem indicar acerto"}
+    }
+  },
+  "startIdle":true,
+  "scenes":[
+    {"event":"Selfie","group":"Fotos","duration":1.4,"authored":true,
+     "tracks":{"meu.base":[{"t":0},{"t":0.43,"x":7,"y":-21,"angle":-6},{"t":0.64,"x":7,"y":-21,"angle":-6},{"t":1}]},
+     "pins":[{"part":"Mão direita","contact":"meu.pega"}],
+     "checks":[{"part":"Braço direito","point":[400,181],"contact":"meu.pega"}],
+     "markers":[{"t":0.45,"name":"Preparar"},{"t":0.46,"name":"Flash"},{"t":0.48,"name":"Mostrar"}]},
+    {"event":"Folhear","group":"Leitura","duration":1.6,"authored":true,
+     "tracks":{"livro.folha":[{"t":0},{"t":0.5,"sx":8},{"t":1}],"livro.fita":[{"t":0},{"t":0.62,"angle":-18},{"t":1}]},
+     "markers":[{"t":0.5,"name":"Entregar"}]},
+    {"event":"Anotar","group":"Leitura","duration":1.2,"authored":true,
+     "tracks":{"lapis.base":[{"t":0},{"t":0.4,"x":9,"y":4},{"t":0.58,"x":12,"y":-4},{"t":1}]}}
+  ]
+}
