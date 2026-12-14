@@ -45,7 +45,7 @@ function reaction(project,index){
   const event=project.events?.[index];
   if(!event)return;
   const shot=project.custom.find(s=>s.action===event.action)||event.shot;
-  return event.settings?{...shot,...event.settings}:shot;
+  return {...shot,...event.settings,...(event.markers?{markers:event.markers}:{})};
 }
 function engine(stage,project,art,recording=false) {
   const kind=project.kind;
@@ -82,6 +82,7 @@ function engine(stage,project,art,recording=false) {
       else element('image',part,{href:layer.src,x:160,y:55,width:320,height:320,preserveAspectRatio:'xMidYMid meet'});
     });
   }
+  const slot=contentSlots(project.layers,svg,element);
   const nodes=Object.fromEntries([...svg.querySelectorAll('[id]')].map(el=>[el.id,el]));
   const strokes=[nodes.stroke,nodes.stroke2,nodes.stroke3];
   function paint(amount){
@@ -139,6 +140,22 @@ function engine(stage,project,art,recording=false) {
   }
   stage.onpointermove=aim;
   stage.onpointerleave=stage.onpointercancel=()=>{tracking=false;targetX=targetY=0};
+  let pointing=null;
+  function canPoint(arm,hand){
+    const a=layers[+arm.slice(4)],h=layers[+hand.slice(4)];
+    return !!(a?.span?.to===hand&&h&&!h.span&&(h.parent||'')===(a.parent||''));
+  }
+  function reachPoint(){
+    const arm=layers[+pointing.arm.slice(4)];
+    const basis=arm.parent?poseMatrix(nodes[arm.parent]):new DOMMatrix();
+    const toStage=poseMatrix(root).multiply(poseMatrix(nodes.animal)).multiply(basis);
+    const [x,y]=xy(toStage.inverse(),pointing.point);
+    const dx=x-arm.px,dy=y-arm.py,length=Math.hypot(dx,dy);
+    const max=Math.min(pointing.reach,arm.span.range?.[1]??Infinity);
+    const ratio=Math.min(1,max/(length||1));
+    if(ratio<1)pointing.limit();
+    return {point:arm.span.point,at:xy(toStage,[arm.px+dx*ratio,arm.py+dy*ratio])};
+  }
   function render(shot,t,dt=0,precise=false) {
     const ground=isLume?350:isFox?367:project.ground||374;
     const action=shot.action;
@@ -204,7 +221,7 @@ function engine(stage,project,art,recording=false) {
         if(mood==='thinking'){gx=-.68;gy=-.81}
         else if(mood==='sad')gy=.64;
       }
-      if(point&&!precise)[gx,gy]=point;
+      if(point&&(!precise||pointing))[gx,gy]=point;
       const smoothLook=still?1:1-Math.exp(-dt*20);
       aimX+=(clamp(gx,-1,1)-aimX)*smoothLook;
       aimY+=(clamp(gy,-1,1)-aimY)*smoothLook;
@@ -444,7 +461,7 @@ function engine(stage,project,art,recording=false) {
     for(const pin of pins)if(weightAt(pin,t)>0)active.set(pin.part,pin);
     // Layers are direct children of #animal even when their logical parents differ.
     // Transform free-standing targets from stage coordinates only once per frame.
-    const stageToBody=active.size?poseMatrix(root).multiply(poseMatrix(nodes.animal)).inverse():null;
+    const stageToBody=active.size||pointing?poseMatrix(root).multiply(poseMatrix(nodes.animal)).inverse():null;
     for(const i of (pins.length?byPins.get(pins):order)){
       const key='part'+i,layer=layers[i],parent=layer.parent;
       const {tx,ty,cx,cy,angle,scale,lookAt,alpha}=local[key];
@@ -463,7 +480,7 @@ function engine(stage,project,art,recording=false) {
         translate(cx,cy)+rotate(angle+(lag?.angle||0)+(layer.basis||0))+scale+extra+
         (layer.basis?rotate(-layer.basis):'')+translate(-cx,-cy);
       transform(nodes[key],world[key]);
-      const pin=active.get(key);
+      const pin=pointing?.hand===key?reachPoint():active.get(key);
       if(pin){
         const m=poseMatrix(nodes[key]);
         const contact=jointAt(layers,key,pin.point);
@@ -509,5 +526,6 @@ function engine(stage,project,art,recording=false) {
     const parent=layers[+key.slice(4)]?.parent;
     return (parent?nodes[parent]:key.startsWith('part')?nodes.animal:svg).getScreenCTM().inverse();
   }
-  return {render,parts,svg,clear,pulse,focus,dragSpace};
+  return {render,parts,svg,clear,pulse,focus,dragSpace,slot,canPoint,
+    aimAt:value=>{pointing=value},pending:()=>!!(liveBody||liveFX||carry)};
 }

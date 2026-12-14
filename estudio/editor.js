@@ -759,82 +759,178 @@ $('new').onclick=()=>poseEditor();
 function runPlayer(project,art,target){
   const stage=target||document.querySelector('button');
   const player=engine(stage,project,art);
-  const manual={};
-  let playingFrame,disposed=false,watch=false;
+  const manual={},listeners=new Set();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let index=0,previous=0,time=0,playing=!project.startIdle,solo=project.startIdle?liveShot(project,{name:'Pronto',action:'idle',duration:1}):null,paused=false;
-  let state=null;
+  const idle=()=>({name:'Pronto',action:'idle',duration:1});
+  let frame=null,previous=null,disposed=false,paused=false,watch=false;
+  let index=0,time=0,playing=!project.startIdle,solo=project.startIdle?idle():null;
+  let active=playing,state=null,binding=null,generation=0,passed=-1,settle=0;
+  const current=()=>solo||project.clips[index];
+  function wake(){
+    if(!disposed&&!paused&&frame===null)frame=requestAnimationFrame(tick);
+  }
+  function stopClock(){
+    if(frame!==null)cancelAnimationFrame(frame);
+    frame=previous=null;
+  }
+  function unbind(){
+    binding?.stop();binding=null;
+  }
+  function emit(tipo,marker=null){
+    const token=generation,shot=current();
+    const detail=Object.freeze({tipo,cena:shot.name,marcador:marker?.name??null,
+      progresso:marker?.t??clamp(time/shot.duration),reduzido:reduced.matches});
+    for(const item of [...listeners]){
+      if(disposed||generation!==token)break;
+      if(item.type!==tipo||!listeners.has(item))continue;
+      try{item.fn(detail)}catch(error){console.error(error)}
+    }
+    return !disposed&&token===generation;
+  }
+  function interrupt(){
+    const notify=active;
+    generation++;active=playing=false;
+    stopClock();unbind();
+    return !notify||emit('interrupcao');
+  }
+  function start(i=0,clip=null,run=true){
+    if(disposed||!interrupt())return false;
+    state=null;index=i;time=0;passed=-1;solo=clip;paused=false;
+    active=playing=run;watch=clip?.action==='schedule';
+    if(run)wake();else draw(current(),0,0,true);
+    return true;
+  }
   function enter(name){
     const table=project.machine?.states;
     if(!table||!Object.hasOwn(table,name)||disposed)return false;
     const dest=table[name];
     const shot=dest.event?reaction(project,project.events.findIndex(e=>e.name===dest.event)):null;
-    start(0,shot?liveShot(project,shot):{action:'idle',name,duration:1});
+    if(!start(0,shot?liveShot(project,shot):idle(),!!shot))return false;
     state=name;watch=false;
-    if(!shot)playing=false;
     return true;
   }
-  function start(i=0,clip=null){
-    state=null;
-    index=i;time=0;playing=true;paused=false;solo=clip;
-    watch=clip?.action==='schedule';
+  function markers(to){
+    const list=(current().markers||[]).filter(m=>m.t>passed&&m.t<=to).sort((a,b)=>a.t-b.t);
+    passed=to;
+    for(const marker of list)if(!emit('marcador',marker))return false;
+    return true;
   }
-  function tick(now){
-    const dt=previous?Math.min(.065,(now-previous)/1000):0;
-    previous=now;
-    let shot=solo||project.clips[index];
-    if(playing){
-      time+=dt*project.speed;
-      if(watch&&time>=shot.duration*.75)time-=shot.duration*.5;
-      if(time>=shot.duration){
-        if(state&&project.machine.states[state].after){
-          enter(project.machine.states[state].after);shot=solo;
-        }else if(solo||(!project.loop&&index===project.clips.length-1)){
-          playing=false;time=shot.duration;
-        }else{
-          time-=shot.duration;index=(index+1)%project.clips.length;shot=project.clips[index];
-        }
-      }
-    }
-    const phase=reduced.matches?.56:clamp(time/shot.duration);
-    if(!paused)player.render({...shot,...manual},phase,dt*project.speed);
+  function draw(shot,phase,dt,exact=false){
+    binding?.measure();
+    player.render({...shot,...manual},phase,dt,exact);
     const label=project.name+' · '+shot.name+' · '+(project.tap<0?'Toque para reiniciar':project.events[project.tap].name);
     if(stage.getAttribute('aria-label')!==label)stage.setAttribute('aria-label',label);
-    if(!disposed)playingFrame=requestAnimationFrame(tick);
+  }
+  function tick(now){
+    frame=null;
+    if(disposed||paused)return;
+    const dt=previous===null?0:Math.min(.065,Math.max(0,now-previous)/1000)*project.speed;
+    previous=now;
+    const shot=current(),end=shot.duration;
+    if(playing)time=reduced.matches?end:time+dt;
+    const waiting=watch&&time>=end*.75&&!reduced.matches;
+    if(waiting){
+      if(!markers(.75))return;
+      time-=end*.5;passed=.25;
+    }
+    const phase=clamp(time/end);
+    draw(shot,reduced.matches?.56:phase,dt);
+    if(playing&&!markers(phase))return;
+    if(playing&&time>=end){
+      const remaining=time-end;
+      time=end;playing=active=false;
+      if(!emit('conclusao'))return;
+      if(state&&project.machine.states[state].after){
+        enter(project.machine.states[state].after);return;
+      }
+      if(!solo&&!reduced.matches&&(project.loop||index<project.clips.length-1)){
+        index=(index+1)%project.clips.length;
+        time=remaining;passed=-1;active=playing=true;
+      }
+    }
+    settle=Math.max(0,settle-dt);
+    if(playing||player.pending()||(!reduced.matches&&(settle>0||binding?.moving())))wake();
+    else previous=null;
+  }
+  function refresh(){
+    if(disposed)return;
+    settle=.32;
+    if(paused)draw(current(),clamp(time/current().duration),0,true);
+    else wake();
+  }
+  function changedMotion(){
+    if(disposed||paused)return;
+    previous=null;wake();
+  }
+  reduced.addEventListener('change',changedMotion);
+  for(const name of ['onpointermove','onpointerleave','onpointercancel']){
+    const handle=stage[name];
+    stage[name]=event=>{handle(event);if(!paused)refresh()};
   }
   stage.onclick=()=>start(0,liveShot(project,reaction(project,project.tap)));
   function command(name,value){
-    if(!Object.hasOwn(name==='mood'?moods:looks,value))return false;
+    if(disposed||!Object.hasOwn(name==='mood'?moods:looks,value))return false;
     if(name==='look')player.focus();
-    manual[name]=value;return true;
+    manual[name]=value;refresh();return true;
+  }
+  function pulse(channel,id,options){
+    if(disposed||paused||!player.pulse(channel,id,options))return false;
+    wake();return true;
   }
   const api=Object.freeze({
     destruir(){
-      disposed=true;cancelAnimationFrame(playingFrame);
+      if(disposed)return;
+      disposed=true;generation++;active=playing=paused=false;
+      stopClock();unbind();listeners.clear();reduced.removeEventListener('change',changedMotion);
       stage.onclick=stage.onpointermove=stage.onpointerleave=stage.onpointercancel=null;
       if(target)target.remove();else stage.replaceChildren();
     },
+    assinar(type,fn){
+      if(disposed||!['marcador','conclusao','interrupcao'].includes(type)||typeof fn!=='function')return false;
+      const item={type,fn};listeners.add(item);
+      return ()=>listeners.delete(item);
+    },
+    slot:(id,value)=>!disposed&&player.slot(id,value),
+    acompanhar(target,options={}){
+      if(disposed)return false;
+      unbind();
+      binding=bindTarget(player,target,options,refresh);
+      refresh();return !!binding;
+    },
+    alvo:()=>binding?.status()??'ausente',
+    soltarAlvo(){if(!disposed){unbind();refresh()}},
     velocidade(valor){
-      if(![.25,.5,1,1.5,2].includes(valor))return false;
+      if(disposed||![.25,.5,1,1.5,2].includes(valor))return false;
       project.speed=valor;return true;
     },
-    estado:()=>({tempo:time,gesto:(solo||project.clips[index]).action,rodando:playing,pausado:paused}),
+    estado:()=>({tempo:time,gesto:current().action,rodando:playing,pausado:paused}),
     reproduzir:()=>start(),
-    pausar:()=>{paused=true;playing=false},
-    continuar:()=>{paused=false;playing=true},
+    pausar(){
+      if(disposed)return;
+      paused=true;playing=false;stopClock();
+    },
+    continuar(){
+      if(disposed||!paused)return;
+      paused=false;active=playing=true;previous=null;wake();
+    },
     humor:value=>command('mood',value),
     olhar:(value,y)=>{
-      if(Number.isFinite(value)&&Number.isFinite(y)){player.focus(value,y);return true}
+      if(disposed)return false;
+      if(Number.isFinite(value)&&Number.isFinite(y)){player.focus(value,y);refresh();return true}
       return command('look',value);
     },
-    corpo:(id,options)=>player.pulse('body',id,options),
-    efeito:(id,options)=>player.pulse('fx',id,options),
+    corpo:(id,options)=>pulse('body',id,options),
+    efeito:(id,options)=>pulse('fx',id,options),
     reiniciarEstados:()=>project.machine?enter(project.machine.initial):false,
     repouso(){
-      delete manual.mood;delete manual.look;player.clear();
-      start(0,{name:'Pronto',action:'idle',duration:1});playing=false;
+      if(disposed)return;
+      delete manual.mood;delete manual.look;player.clear();settle=0;
+      start(0,idle(),false);
     },
-    liberar:()=>{delete manual.mood;delete manual.look;player.clear()},
+    liberar(){
+      if(disposed)return;
+      delete manual.mood;delete manual.look;unbind();player.clear();refresh();
+    },
     opcoes:()=>{
       const {auto:body,...corpo}=bodyNames,{auto:effect,...efeito}=fxNames;
       return {corpo,efeito,humor:{...moods},olhar:{...looks}};
@@ -846,18 +942,20 @@ function runPlayer(project,art,target){
     },
     eventos:()=>project.events.map(e=>e.name),
     evento(nome){
+      if(disposed)return false;
       const shot=reaction(project,project.events.findIndex(e=>e.name===nome));
       if(!shot)return false;
-      start(0,liveShot(project,shot));return true;
+      return start(0,{...liveShot(project,shot),name:nome});
     },
     // External choreography owns the clock until the next play or event.
     pose(nome,t){
       if(disposed||!bounded(t,0,1))return false;
-      const i=project.clips.findIndex(c=>c.name===nome);
-      if(i<0)return false;
-      start(i);paused=true;playing=false;
+      const i=Number.isInteger(nome)?nome:project.clips.findIndex(c=>c.name===nome);
+      if(i<0||i>=project.clips.length)return false;
+      if(!interrupt())return false;
+      state=null;index=i;solo=null;watch=false;paused=true;
       const clip=project.clips[i];
-      time=clip.duration*t;
+      time=clip.duration*t;passed=t;
       player.render(clip,t,0,true);
       return true;
     },
@@ -877,13 +975,15 @@ function runPlayer(project,art,target){
     },
     cenas:()=>project.clips.map(c=>c.name),
     reagir(nome){
+      if(disposed)return false;
       const clip=project.clips.find(c=>c.name===nome);
       if(!clip)return false;
-      start(0,clip);return true;
+      return start(0,clip);
     }
   });
   if(project.machine)enter(project.machine.initial);
-  playingFrame=requestAnimationFrame(tick);
+  else if(playing)wake();
+  else draw(current(),0,0,true);
   if(!target)window.mascote=api;
   return api;
 }
@@ -915,7 +1015,7 @@ function validateProject(p){
   if(!p||p.version!==1||!Object.hasOwn(gestures,p.kind)||!validText(p.name)||!validText(p.role)
     ||![.25,.5,1,1.5,2].includes(p.speed)||typeof p.loop!=='boolean'||!Array.isArray(p.layers)||p.layers.length>(p.vector?capacity.layers:10)
     ||(p.kind==='custom'&&!p.layers.length)||!Array.isArray(p.custom)||!Array.isArray(p.clips)||!p.clips.length)throw Error();
-  rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
+  validateSlots(p.layers);rigOrder(p.layers);validateHands(p.layers,p.hands);validateStates(p);
   if(p.connected!==undefined){
     if(!Array.isArray(p.connected)||p.connected.length<2||p.connected.length>p.layers.length||
        new Set(p.connected).size!==p.connected.length)throw Error('Selecione peças distintas para revisar a silhueta.');
@@ -942,11 +1042,12 @@ function validateProject(p){
         ('duration' in s&&!bounded(s.duration,.4,60))||('motion' in s&&!validMotion(s.motion))||
         ('mood' in s&&!Object.hasOwn(moods,s.mood))||('look' in s&&!Object.hasOwn(looks,s.look)))throw Error('Configuração de evento inválida.');
     }
+    if(ev.markers!==undefined&&(!Array.isArray(ev.markers)||ev.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error('Marcador inválido.');
     ev.shot=builtin||null;
   }
   for(const c of [...p.clips,...p.custom]){
     validateContacts(p.layers,c,p.hands);
-    if(c.markers&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
+    if(c.markers!==undefined&&(!Array.isArray(c.markers)||c.markers.some(m=>!validText(m.name)||!bounded(m.t,0,1))))throw Error();
     if(c.motion&&!validMotion(c.motion))throw Error();
     if(!validText(c.name)||!validText(c.action)||!Object.hasOwn(moods,c.mood)||!Object.hasOwn(looks,c.look)||
       !Number.isFinite(c.duration)||c.duration<.4||c.duration>60)throw Error();
