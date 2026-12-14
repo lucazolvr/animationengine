@@ -216,6 +216,18 @@ Você escolhe quais partes se movem e revisa as poses. O vídeo fica no navegado
 
 </details>
 
+## Exporte e confira uma coleção
+
+Na raiz do projeto, com Python, Pillow, Playwright e Chromium instalados, execute
+
+```sh
+python .agents/skills/animar-mascote/scripts/animar.py .agents/skills/animar-mascote/assets/objetos.json --out teste --gallery --media svg webp --size 512x512 --fit content --margin 16 --review-direction
+```
+
+Abra `teste/galeria.html`. A busca, a troca de fundo e o controle do tempo funcionam offline. Mantenha os arquivos da pasta juntos para baixar os formatos listados no manifesto. Copie [alvo.html](.agents/skills/animar-mascote/assets/alvo.html) para essa pasta e abra-o para acompanhar um botão em movimento, tirar uma foto ilustrada e entregar um cartão.
+
+Consulte [os formatos e a revisão](.agents/skills/animar-mascote/references/ficha.md#coleções-e-identidade) e [a integração por marcadores](MOTOR.md#marcadores-e-interrupções).
+
 ## Desenvolvimento
 
 Edite os arquivos-fonte. O comando `python build.py` gera os HTMLs e a biblioteca JavaScript usando a biblioteca padrão do Python.
@@ -234,7 +246,7 @@ Edite os arquivos-fonte. O comando `python build.py` gera os HTMLs e a bibliotec
 
 Para testar o instalador npx em uma pasta temporária, execute `python cli/testar.py`. Esse teste baixa dependências.
 
-Com as dependências e o Chromium instalados, execute as suítes do motor na raiz do projeto.
+Com as dependências e o Chromium instalados, execute as suítes do motor na raiz do projeto. Para a suíte de lote, instale também FFmpeg e ffprobe. Defina `CHROMIUM` se usar um navegador do sistema.
 
 ```sh
 python build.py
@@ -246,6 +258,8 @@ python estudio/testar_v2.py
 python estudio/testar_contatos.py
 python estudio/testar_maos.py
 python estudio/testar_direcao.py
+python estudio/testar_interacoes.py
+python estudio/testar_lote.py
 ```
 
 </details>

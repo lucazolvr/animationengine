@@ -125,3 +125,36 @@ O modo `"authored":true` cria uma cena com trilhas explícitas, sem modelo, marc
 - A comparação de 13 miniaturas identifica cópias visuais exatas em tempo normalizado. Animações parecidas ainda pedem julgamento. Esta análise mede o palco renderizado. Verifique a composição HTML e os arquivos finais à parte.
 
 O arquivo `componente.js` acompanha cada exportação da skill. O [roteiro de integração](direcao.md) mostra como controlar o tempo e obter posições na página.
+
+## Coleções e identidade
+
+```sh
+python scripts/animar.py assets/objetos.json --out teste --split-scenes --media svg webp mp4 --size 512x512 --fit content --margin 16 --fps 30 --gallery
+python scripts/animar.py teste/retomada.json --out recorte --scenes Selfie Folhear --split-scenes --media webp --ratio 1:1 --fit cover --strict-frame
+```
+
+- Sem as opções de lote, o fluxo usual exporta a sequência inteira. `--scenes` seleciona nomes exatos ou posições a partir de 1, em ordem. `--split-scenes` mantém o índice original no nome, inclusive se dois títulos produzirem o mesmo nome simplificado. A seleção filtra a sequência. O projeto ainda guarda os gestos e eventos editáveis. Confira-os antes de compartilhar.
+- Escolha `--media svg webp mp4 webm lottie` ou um subconjunto. O lote separado usa SVG por padrão. Sem separação, a saída inclui o SVG da sequência. SVG e WebP preservam transparência. O MP4 recebe o fundo #f3f2fc. A duração raster é arredondada ao quadro mais próximo. WebP usa tempos em milissegundos e pode combinar quadros iguais. O codificador WebP mantém a cena na memória, então prefira separar cenas para lotes grandes.
+- Use `--size LxA` ou `--ratio L:A` com a largura de `--scale`. O limite é 4096 px por lado. MP4 e WebM precisam de medidas pares. `--fit stage` preserva o palco, `content` enquadra a união dos pixels visíveis e `cover` preenche a área útil com recorte central. `--margin` usa pixels da saída. Uma cena usa um único enquadramento, sem zoom entre quadros.
+- O manifesto relaciona arquivos, duração, FPS raster, grupo, dimensões, janela final e alertas por lado, quadro e instante. A revisão mede o canal alfa com área extra fora do palco, incluindo efeitos e adereços, e projeta os limites no recorte de saída. Inclui poses de contato, marcadores, extremos e os instantes de amostragem. O limite de resolução da medição é 2048 px por lado. Examine à parte traços muito finos, movimentos entre amostras e a reprodução final. `--strict-frame` falha ao invadir a margem, conclui as outras cenas e registra as falhas antes de sair com erro.
+- `--gallery` separa as cenas e gera `galeria.html`. Declare `group` por cena. Mantenha os arquivos ao lado do HTML para os downloads. Sem rede, um único player controla a prévia. Use Tab, as setas, o seletor de velocidade e a barra de tempo. Com movimento reduzido, a troca mostra uma pose até você pedir a reprodução.
+
+### Identidade e ação
+
+Passe `--review-direction --approved /caminho/neutra.png` com a referência aprovada em PNG, WebP ou JPEG. Sem referência, a folha registra a ausência. Declare em `direction.size` a largura e a altura de uso em pixels, por padrão `[140,80]`. Registre em `direction` a anatomia, expressões, acessórios e contatos aprovados. A retomada preserva essas notas fora do player. Para repetir a comparação indique novamente a referência local.
+
+A folha `identidade.png` mostra a pose neutra nos dois tamanhos e fundos. As folhas `contato-*.jpg` incluem a aproximação, o intervalo de apoio e a saída. Se a cena começa ou termina em contato, o relatório sinaliza o limite. Sem vínculos, os marcadores servem de referência. `direcao.json` sugere pares semelhantes comparando 13 miniaturas sem o canal de efeitos. Partículas desenhadas como camadas continuam na imagem. Cabe a quem revisa verificar identidade, clareza, diferenças intencionais e anatomia.
+
+Documente cada evento pelo nome, como em [objetos.json](../assets/objetos.json).
+
+```json
+{"direction":{"events":{"Marcar alternativa":{"gatilho":"Selecionar B","espera":"Aguardar correção","resultado":"Marcar B sem indicar acerto","interrupcao":"Remover a marca ao trocar de opção"}}}}
+```
+
+### Acessórios e conteúdo
+
+Use `accessories` em SVGs em camadas. Cada item aceita `kind` (`celular`, `livro` ou `lapis`), `id` exclusivo, posição `at`, `angle` em graus, `scale`, `mirror` e `hidden`. O campo `align` posiciona uma pegada na coordenada indicada. Escolha o ponto real da nadadeira ou da palma. Uma mão sem dedos pode usar um só ponto. As peças entram acima das existentes, respeitando o limite total de 128 camadas. A arte e os pivôs ficam editáveis no projeto salvo. Para mudar a ordem, ajuste também as referências de camadas.
+
+Exemplo de item `{"kind":"celular","id":"meu","at":[400,181],"align":"pega","scale":0.86}`. Use `{"part":"Mão direita","contact":"meu.pega"}` em `pins` ou `checks`. Veja os pontos com `--inspect`. Prenda as duas mãos nas pegadas do livro, anime `livro.folha` pela lombada e use `lapis.ponta` como alvo para conferir o traço. Os desenhos originais de [acessorios.json](../assets/acessorios.json) são disponibilizados sob [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Declare `slots` por nome de camada como em `objetos.json`. Use um identificador estável e a caixa no palco de 640 × 430. Troque o conteúdo com `ator.slot('placar','9/10')` e restaure com `null`. Use `ator.assinar('marcador', callback)` para reagir ao instante do gesto. Guarde a função devolvida para retirar a assinatura. O [exemplo de alvo](../assets/alvo.html) usa o componente dessa ficha.

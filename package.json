@@ -17,6 +17,6 @@
     ".agents/skills/animar-mascote/assets/*.json",
     ".agents/skills/animar-mascote/assets/*.svg",
     ".agents/skills/animar-mascote/assets/componente.js",
-    ".agents/skills/animar-mascote/assets/interacao.html"
+    ".agents/skills/animar-mascote/assets/*.html"
   ]
 }

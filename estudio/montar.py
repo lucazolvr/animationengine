@@ -19,7 +19,7 @@ example['role']='Guia de jardinagem · 8 camadas editáveis'
 example.update(follow='part1',mouth='part7',ground=341,shadow=True)
 pingo=json.dumps(example,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')
 out=load('modelo.html').replace('{{pingo}}',pingo)
-for key, val in [('css',load('estilo.css')), ('fox',load('pipa.svg')), ('lume',lume),('motor',load('rig.js')+'\n'+load('vetor.js')+'\n'+load('canais.js')+'\n'+load('motor.js')),('editor',load('contatos.js')+'\n'+load('movimentos.js')+'\n'+load('ferramentas.js')+'\n'+load('painel.js')+'\n'+load('svg-export.js')+'\n'+load('editor.js'))]:
+for key, val in [('css',load('estilo.css')), ('fox',load('pipa.svg')), ('lume',lume),('motor',load('rig.js')+'\n'+load('vetor.js')+'\n'+load('interacao.js')+'\n'+load('canais.js')+'\n'+load('motor.js')),('editor',load('contatos.js')+'\n'+load('movimentos.js')+'\n'+load('ferramentas.js')+'\n'+load('painel.js')+'\n'+load('svg-export.js')+'\n'+load('editor.js'))]:
     out=out.replace('{{'+key+'}}',val)
 (base.parent/'estudio.html').write_text(out,encoding='utf-8')
 
@@ -28,7 +28,7 @@ editor=load('editor.js')
 def portion(a,b):
     i=editor.index(a)
     return editor[i:editor.index(b,i)]
-parts=["(()=>{\n'use strict';",load('rig.js'),load('vetor.js'),load('canais.js'),load('motor.js'),
+parts=["(()=>{\n'use strict';",load('rig.js'),load('vetor.js'),load('interacao.js'),load('canais.js'),load('motor.js'),
        portion('const clone=', 'let overrides='),
        portion('const clipFrom=', 'const projects='),
        portion('function runPlayer(', 'const encode='),

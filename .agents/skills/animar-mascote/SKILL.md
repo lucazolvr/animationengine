@@ -1,6 +1,6 @@
 ---
 name: animar-mascote
-description: Crie, anime, revise ou exporte um mascote de produto com o Estúdio de Mascotes. Use para planejar gestos a partir de uma marca, site ou evento, montar um personagem em camadas, corrigir mãos soltas ou pés deslizando, criar animações interativas ou entregar HTML, SVG, JSON, MP4, WebM transparente e Lottie com imagens embutidas.
+description: Crie, anime, revise ou exporte um mascote de produto com o Estúdio de Mascotes. Use para planejar gestos a partir de uma marca, site ou evento, montar um personagem em camadas, corrigir mãos soltas ou pés deslizando, criar animações interativas ou entregar HTML, SVG, JSON, MP4, WebP animado, WebM transparente e Lottie com imagens embutidas.
 ---
 
 # Animar um mascote no contexto do produto
@@ -73,6 +73,16 @@ python scripts/animar.py /caminho/ficha.json --out /caminho/tomada-01 --fps 60 -
 ```
 
 Se estiver validando a instalação, use `assets/exemplo.json`. Para renderizar vídeo, acrescente `--media mp4 webm --fps 60`. Para Lottie, prefira um trecho curto, `--media lottie --fps 24`, e informe que se trata de PNGs embutidos. Use nova pasta por revisão. Reutilize `--force` apenas em saídas descartáveis que você gerou.
+
+### Coleções e gestos de interface
+
+- Leia [exportação em lote e identidade](references/ficha.md#coleções-e-identidade) ao separar cenas ou revisar a identidade. Registre em `direction.events` o gatilho, a espera, o resultado e a interrupção de cada evento. Marcar uma alternativa registra a seleção. Só indique acerto após a resposta da correção.
+- Reutilize os encaixes de [celular, livro e lápis](assets/acessorios.json) e adapte a escala à anatomia aprovada. Veja a [ficha com dois celulares](assets/objetos.json) e a [interação com um alvo móvel](assets/alvo.html). Use o marcador do gesto para revelar o resultado, inclusive em movimento reduzido. Valide a interrupção antes do contato.
+- Teste o recorte no tamanho final. Compare `identidade.png`, examine as folhas de contato e decida se as ações de `direcao.json` continuam distintas sem efeitos. Trate alertas como pedidos de revisão visual. Mantenha o HTML da galeria ao lado dos arquivos do manifesto.
+
+```sh
+python scripts/animar.py assets/objetos.json --out /tmp/gestos --gallery --media svg webp --size 512x512 --fit content --margin 16 --review-direction
+```
 
 ## 5. Verifique antes de entregar
 

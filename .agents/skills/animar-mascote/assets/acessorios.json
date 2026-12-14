@@ -1,0 +1,30 @@
+{
+  "license": "CC0-1.0",
+  "units": "stage",
+  "items": {
+    "celular": {
+      "size": [64,112], "orientation": "vertical",
+      "grips": {"pega":[-27,20],"tela":[0,-4],"camera":[0,-48]},
+      "parts":[
+        {"name":"base","pivot":[0,0],"svg":"<rect x='-32' y='-56' width='64' height='112' rx='12' fill='#252448'/><rect x='-27' y='-45' width='54' height='90' rx='6' fill='#abdffa'/><circle cx='0' cy='-50' r='2.3' fill='#ac9bfc'/><path d='M-8 50H8' stroke='white' stroke-width='3' stroke-linecap='round'/>"},
+        {"name":"foto","pivot":[0,0],"svg":"<circle cy='-9' r='13' fill='#6a56db'/><path d='M-21 28Q-19 7 0 7T21 28Z' fill='#6a56db'/>"}
+      ]
+    },
+    "livro": {
+      "size":[148,94],"orientation":"aberto",
+      "grips":{"esquerda":[-64,19],"direita":[64,19],"lombada":[0,0],"ponta":[62,-34]},
+      "parts":[
+        {"name":"base","pivot":[0,0],"svg":"<rect x='-74' y='-43' width='148' height='90' rx='8' fill='#3142b0'/><path d='M0-37Q-34-52-68-40V36Q-34 27 0 41Q34 27 68 36V-40Q34-52 0-37Z' fill='#fff6db'/><path d='M0-37V41M-55-21H-14M-55-8H-14M-55 5H-29' fill='none' stroke='#baaeca' stroke-width='3'/>"},
+        {"name":"folha","pivot":[0,0],"svg":"<path d='M0-37Q32-52 65-41V33Q30 24 0 41Z' fill='#fffdf4'/><path d='M13-20H52M13-8H52M13 4H37' stroke='#999bc3' stroke-width='3'/>"},
+        {"name":"fita","pivot":[-16,37],"svg":"<path d='M-23 33V53L-16 47L-9 53V33Z' fill='#f05663'/>"}
+      ]
+    },
+    "lapis": {
+      "size":[104,18],"orientation":"ponta à direita",
+      "grips":{"pega":[18,0],"ponta":[52,0],"borracha":[-48,0]},
+      "parts":[
+        {"name":"base","pivot":[18,0],"svg":"<rect x='-52' y='-9' width='17' height='18' rx='5' fill='#eb657e'/><path d='M-40-9H33V9H-40Z' fill='#ffc239'/><path d='M-40 3H33V9H-40Z' fill='#e88e27'/><path d='M-40-9V9' stroke='#4e5791' stroke-width='8'/><path d='M33-9L52 0L33 9Z' fill='#f4c29c'/><path d='M44-4L52 0L44 4Z' fill='#27244a'/>"}
+      ]
+    }
+  }
+}

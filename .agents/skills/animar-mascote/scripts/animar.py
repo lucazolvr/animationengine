@@ -71,6 +71,11 @@ def create(page, brief, base):
         }''', read(base / source))
     else:
         raise ValueError('Use lume, pipa, pingo, um JSON do Estúdio, SVG em camadas ou imagens alinhadas.')
+    if brief.get('accessories'):
+        from acessorios import attach
+        # Validate the unmodified vector before parsing it a second time.
+        page.evaluate('p=>validateProject(p)', original)
+        attach(original, brief['accessories'])
     return page.evaluate(r'''([p,b])=>{
       validateProject(p);
       if(b.name)p.name=b.name;
@@ -81,6 +86,11 @@ def create(page, brief, base):
         if(ids.length!==1)throw Error('Camada inexistente ou ambígua: '+key);
         return ids[0];
       };
+      for(const [name,slot] of Object.entries(b.slots||{})){
+        const part=p.layers[+resolve(name).slice(4)];
+        if(slot===null)delete part.slot;
+        else part.slot=slot;
+      }
       if(b.connected!==undefined)p.connected=b.connected.map(resolve);
       if(b.hands!==undefined)p.hands=b.hands.map(h=>({...h,wrist:resolve(h.wrist),
         digits:h.digits.map(group=>group.map(resolve))}));
@@ -177,15 +187,26 @@ def create(page, brief, base):
               c.tracks[key]=points.map(pt=>({...basePose(),...pt}));
             }
             for(const k of ['pins','checks'])if(k in scene){
-              c[k]=scene[k].map(r=>({...r,part:resolve(r.part),...('target' in r?{target:resolve(r.target)}:{}),
-                ...('grip' in r?{grip:{...r.grip,front:resolve(r.grip.front),back:resolve(r.grip.back)}}:{})}));
+              c[k]=scene[k].map(({contact,...r})=>{
+                if(contact){
+                  const [id,key]=contact.split('.');
+                  const prop=p.accessories?.[id];
+                  if(!prop?.grips?.[key])throw Error('Contato desconhecido: '+contact);
+                  r.target=prop.layer;r.at=prop.grips[key];
+                }
+                if(r.grip)r.grip={...r.grip,front:resolve(r.grip.front),back:resolve(r.grip.back)};
+                if('target' in r)r.target=resolve(r.target);
+                return {...r,part:resolve(r.part)};
+              });
             }
             if(scene.markers)c.markers=scene.markers;
             p.custom.push(clone(c));
           }
           if(!scene.event||p.events.some(e=>e.name===scene.event))throw Error('Evento ausente ou duplicado.');
           c.name=scene.event;
+          if(typeof scene.group==='string')c.group=scene.group;
           const event={name:scene.event,action:c.action};
+          if(scene.action&&scene.markers)event.markers=c.markers=scene.markers;
           if(scene.action)event.settings=Object.fromEntries(['duration','mood','look','motion'].filter(k=>k in scene).map(k=>[k,scene[k]]));
           p.clips.push(c);p.events.push(event);
         }
@@ -225,19 +246,56 @@ def contact_report(browser, page, editor, project, fps, errors):
 
 def renderer(page, project, width, height):
     page.evaluate('''([p,w,h])=>{
-      validateProject(p);projects.push(p);switchTo(projects.length-1);stop();frozen=true;
-      const draw=engine(document.createElement('div'),p,artFor(p),true);
-      const canvas=document.createElement('canvas');
-      canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');
-      draw.svg.setAttribute('width',w);draw.svg.setAttribute('height',h);
-      window.sample=async(sec,index)=>{
-        const {shot,t}=index===undefined?shotAt(sec):{shot:p.clips[index],t:sec};
-        draw.render(shot,t,0,true);
-        const img=new Image();
-        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(draw.svg));
+      validateProject(p);
+      // Replace the temporary editor project rather than retaining one per scene.
+      if(window.renderIndex===undefined)window.renderIndex=projects.length;
+      projects[window.renderIndex]=p;switchTo(window.renderIndex);stop();frozen=true;
+      document.getElementById('export-probe')?.remove();
+      const holder=document.createElement('div');
+      holder.id='export-probe';holder.style.cssText='position:fixed;top:-20000px;visibility:hidden';
+      document.body.append(holder);
+      const draw=engine(holder,p,artFor(p),true);
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+      const xml=new XMLSerializer(),img=new Image();
+      let view=[0,0,640,430];
+      window.setView=v=>{view=v};
+      async function raster(box,width,height){
+        if(canvas.width!==width)canvas.width=width;
+        if(canvas.height!==height)canvas.height=height;
+        draw.svg.setAttribute('width',width);draw.svg.setAttribute('height',height);
+        draw.svg.setAttribute('viewBox',box.join(' '));
+        img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml.serializeToString(draw.svg));
         await img.decode();
-        ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+        ctx.clearRect(0,0,width,height);ctx.drawImage(img,0,0,width,height);
+      }
+      window.sample=async(sec,index,plain=false)=>{
+        const {shot,t}=index===undefined?shotAt(sec):{shot:p.clips[index],t:sec};
+        draw.render(plain?{...shot,motion:{...shot.motion,fx:'off'}}:shot,t,0,true);
+        await raster(view,w,h);
         return canvas.toDataURL().split(',')[1];
+      };
+      window.neutral=async()=>{
+        draw.render({action:'idle',duration:1},0,0,true);
+        await raster(view,w,h);
+        return canvas.toDataURL().split(',')[1];
+      };
+      window.sampleBounds=async(t,i)=>{
+        draw.render(p.clips[i],t,0,true);
+        const raw=draw.svg.getBBox();
+        // Overscan beyond the original stage, including stroke caps. Alpha,
+        // not the bounding boxes of invisible layers, determines the crop.
+        const x=Math.floor(raw.x)-24,y=Math.floor(raw.y)-24;
+        const width=Math.ceil(raw.width)+50,height=Math.ceil(raw.height)+50;
+        const scale=Math.min(2048/Math.max(width,height),Math.max(1,w/640,h/430));
+        const W=Math.max(1,Math.ceil(width*scale)),H=Math.max(1,Math.ceil(height*scale));
+        await raster([x,y,W/scale,H/scale],W,H);
+        const pixels=ctx.getImageData(0,0,W,H).data;
+        let l=W,r=-1,top=H,b=-1;
+        for(let j=0;j<H;j++)for(let k=0;k<W;k++){
+          if(pixels[4*(j*W+k)+3]===0)continue;
+          if(k<l)l=k;if(k>r)r=k;if(j<top)top=j;b=j;
+        }
+        return r<0?null:[x+l/scale,y+top/scale,x+(r+1)/scale,y+(b+1)/scale];
       };
     }''', [project, width, height])
 
@@ -273,7 +331,7 @@ def movie(page, p, path, types, fps, w, h):
     """Render once. Lottie uses embedded PNGs to retain gradients, masks and texture."""
     secs = sum(c['duration'] for c in p['clips']) / p['speed']
     count = max(1, round(secs*fps))
-    writers = []
+    writers, webp = [], []
     animation = dict(v='5.12.2', fr=fps, ip=0, op=count, w=w, h=h, nm=p['name'], ddd=0, assets=[], layers=[])
     try:
         for fmt in types & {'webm', 'mp4'}:
@@ -287,8 +345,10 @@ def movie(page, p, path, types, fps, w, h):
             writers.append((fmt, subprocess.Popen(cmd, stdin=subprocess.PIPE)))
         for i in range(count):
             data = page.evaluate('t=>sample(t)',i*secs*p['speed']/count)
-            if writers:
+            if writers or 'webp' in types:
                 frame = Image.open(io.BytesIO(base64.b64decode(data))).convert('RGBA')
+            if 'webp' in types:
+                webp.append(frame)
             for fmt, proc in writers:
                 if fmt == 'mp4':
                     rgb = Image.new('RGB',frame.size,'#f3f2fc')
@@ -307,6 +367,12 @@ def movie(page, p, path, types, fps, w, h):
         results = [proc.wait() for _,proc in writers]
     if any(results):
         raise RuntimeError('FFmpeg não completou a codificação.')
+    if webp:
+        # Round absolute timestamps so 30 and 60 fps do not drift.
+        times = [round(i*1000/fps) for i in range(count+1)]
+        webp[0].save(path/'filme.webp', save_all=True, append_images=webp[1:],
+                     duration=[b-a for a,b in zip(times, times[1:])],
+                     loop=0 if p['loop'] else 1, lossless=True, method=3)
     if 'lottie' in types:
         (path/'lottie.json').write_text(dump(animation),encoding='utf8')
 
@@ -318,7 +384,17 @@ def main():
     args.add_argument('--studio',type=Path,default=DEFAULT)
     args.add_argument('--fps',type=int,default=30,choices=[12,24,25,30,60])
     args.add_argument('--scale',type=int,default=1,choices=[1,2,3])
-    args.add_argument('--media',nargs='+',choices=['mp4','webm','lottie'],default=[])
+    args.add_argument('--media',nargs='+',choices=['svg','webp','mp4','webm','lottie'],default=[])
+    args.add_argument('--split-scenes',action='store_true',help='Separar cenas e gerar manifesto.json')
+    args.add_argument('--scenes',nargs='+',help='Nomes exatos ou posições a partir de 1')
+    args.add_argument('--gallery',action='store_true',help='Incluir galeria offline e separar cenas')
+    args.add_argument('--size',help='Largura x altura em pixels, por exemplo 512x512')
+    args.add_argument('--ratio',help='Proporção largura:altura, por exemplo 1:1, usando a largura padrão')
+    args.add_argument('--fit',choices=['stage','content','cover'],help='Preservar palco, reenquadrar ou recortar')
+    args.add_argument('--margin',type=int,default=0,help='Margem de segurança em pixels da saída')
+    args.add_argument('--strict-frame',action='store_true',help='Falhar se algum quadro invadir a margem')
+    args.add_argument('--review-direction',action='store_true',help='Comparar identidade e ações sem efeitos')
+    args.add_argument('--approved',type=Path,help='PNG, JPEG ou WebP de referência para revisão local')
     args.add_argument('--review-motion',action='store_true',
                       help='Revisar todos os quadros, emendas e marcadores em movimento.json')
     args.add_argument('--strict-contacts',action='store_true',help='Falhar se um vínculo ou contato declarado estiver fora da tolerância')
@@ -331,12 +407,32 @@ def main():
     if not opt.inspect and not opt.out:
         args.error('Informe --out para gerar os arquivos.')
     if opt.inspect:
-        brief = {k:v for k,v in brief.items() if k in ('source','autoRig','rig','gaze','mouth','follow')}
+        brief = {k:v for k,v in brief.items() if k in ('source','autoRig','rig','gaze','mouth','follow','accessories','slots')}
     if not opt.studio.is_file():
         args.error('Informe o estudio.html confiável do pacote com --studio.')
     editor = read(opt.studio)
     out = opt.out
     width,height = 640*opt.scale,430*opt.scale
+    batch = bool(opt.split_scenes or opt.scenes or opt.gallery or opt.size or opt.ratio or
+                 opt.fit or opt.margin or opt.strict_frame or {'webp','svg'}.intersection(opt.media))
+    if opt.size and opt.ratio:
+        args.error('Escolha --size ou --ratio.')
+    try:
+        if opt.size:
+            width,height = map(int,opt.size.lower().split('x'))
+        if opt.ratio:
+            x,y = map(int,opt.ratio.split(':'))
+            if min(x,y)<=0:
+                raise ValueError()
+            height = round(width*y/x)
+    except (ValueError, OverflowError):
+        args.error('Use --size 512x512 ou --ratio 1:1.')
+    if not 0 < min(width,height) <= max(width,height) <= 4096 or not 0 <= 2*opt.margin < min(width,height):
+        args.error('Dimensões ou margem inválidas. Limite de 4096 px por lado.')
+    if ('mp4' in opt.media or 'webm' in opt.media) and (width%2 or height%2):
+        args.error('MP4 e WebM exigem dimensões pares.')
+    opt.size = (width,height)
+    opt.fit = opt.fit or 'stage'
     with sync_playwright() as w:
         browser = w.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'))
         page = browser.new_page()
@@ -346,13 +442,16 @@ def main():
         page.set_content(editor)
         project = create(page,brief,opt.brief.parent)
         if opt.inspect:
-            print(dump({'layers':project['layers'], 'gaze':project.get('gaze'),
+            print(dump({'accessories':project.get('accessories', {}), 'layers':project['layers'], 'gaze':project.get('gaze'),
                 'mouth':project.get('mouth'), 'follow':project.get('follow'),
                 'axes':page.evaluate('k=>axes[k]||{}',project['kind']),
                 'actions':page.evaluate(
                 'p=>[...gestures[p.kind].map(clipFrom),...p.custom].map(s=>[s.action,s.name])',project),
                 'movements':page.evaluate('Object.keys(recipes)'),'templates':page.evaluate('library.map(r=>r[0])')}))
             return
+        from lote import select, export
+        indices = select(project['clips'], opt.scenes)
+        project['clips'] = [project['clips'][i] for i in indices]
         if out.exists() and any(out.iterdir()) and not opt.force:
             args.error('Escolha outra pasta de saída ou use --force.')
         out.mkdir(exist_ok=True,parents=True)
@@ -384,10 +483,11 @@ def main():
             b = standalone.index('</div>',a)
             standalone = standalone[:a]+'<div class="foot">Salve seu trabalho em Exportar.'+standalone[b:]
         (out/'estudio.html').write_text(standalone,encoding='utf8')
-        if page.evaluate('duration()/project.speed<=180'):
-            (out/'animacao.svg').write_text(page.evaluate('exportSVG()'),encoding='utf8')
-        else:
-            print('SVG omitido por exceder 180 segundos.',file=sys.stderr)
+        if not batch:
+            if page.evaluate('duration()/project.speed<=180'):
+                (out/'animacao.svg').write_text(page.evaluate('exportSVG()'),encoding='utf8')
+            else:
+                print('SVG omitido por exceder 180 segundos.',file=sys.stderr)
         report=review(page,project,out)
         (out/'revisao.json').write_text(dump(report),encoding='utf8')
         if opt.review_motion:
@@ -396,7 +496,12 @@ def main():
             (out/'movimento.json').write_text(dump(motion),encoding='utf8')
             for warning in motion['avisos']:
                 print(warning,file=sys.stderr)
-        if opt.media:
+        if opt.review_direction or opt.approved:
+            from direcao import inspect_direction
+            inspect_direction(page, project, out, brief, opt.approved, opt.fps)
+        if batch:
+            export(page, project, out, opt, brief, indices, renderer, movie, HERE/'assets')
+        elif opt.media:
             movie(page,project,out,set(opt.media),opt.fps,width,height)
         if errors:
             raise RuntimeError(errors)

@@ -1,6 +1,6 @@
 // Sample the same rig as the HTML player. Keep only the keys needed to reconstruct the motion.
 // CSS interpolates between them at display refresh rate; artwork is stored once.
-async function exportSVG(){
+async function exportSVG({compact=true,size=[640,430],view=[0,0,640,430]}={}){
   const seconds=duration()/project.speed;
   if(seconds>180)throw Error('Divida a sequência em trechos de até 3 minutos para exportar em SVG.');
   const box=make('div'),e=engine(box,project,artFor(project),true);
@@ -24,7 +24,8 @@ async function exportSVG(){
   const samples=Array.from({length:count+1},(_,i)=>i);
   const dt=seconds/count;
   const svg=e.svg;
-  svg.setAttribute('width','640');svg.setAttribute('height','430');
+  svg.setAttribute('width',size[0]);svg.setAttribute('height',size[1]);
+  svg.setAttribute('viewBox',view.join(' '));
   svg.removeAttribute('aria-hidden');
   const channels=[];
   const transformValue=el=>{
@@ -101,7 +102,11 @@ async function exportSVG(){
     rules+='@keyframes '+name+'{';
     const exact=contacts&&c.prop==='transform'&&(linked.has(c.node.id)||
       c.node.id==='animal'||c.node.getAttribute('data-channel')==='body');
+    // Only collapse the interior of an exactly constant run. Both ends
+    // remain on the common sampling clock, including visibility changes.
+    const equal=(a,b)=>a===b||a.every((value,j)=>value===b[j]);
     for(const i of exact?samples:keys(c.buffer,c.prop)){
+      if(exact&&compact&&i>0&&i<count&&equal(c.buffer[i],c.buffer[i-1])&&equal(c.buffer[i],c.buffer[i+1]))continue;
       const v=c.buffer[i].map(n=>+n.toFixed(exact?7:5));
       const value=c.prop==='transform'?'matrix('+v.join(',')+')':c.prop==='d'?'path("M'+v[0]+' '+v[1]+' Q'+v.slice(2).join(' ')+'")':v[0];
       rules+=(exact?+(i*100/count).toFixed(6):number(i*100/count))+'%{'+c.prop+':'+value+'}';

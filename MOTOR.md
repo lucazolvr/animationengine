@@ -203,3 +203,60 @@ if (flor) {
 Carregue antes o arquivo `componente.js` gerado pela skill com a [ficha do exemplo](.agents/skills/animar-mascote/assets/direcao.json). A biblioteca completa oferece os mesmos métodos em `MotorMascotes.montar(elemento, projeto)`.
 
 `ponto(nome, x, y, espaco)` usa o pivô da camada quando faltam coordenadas. Aceita o ID ou nome único e retorna `null` se não encontrar a peça. `tela` é o padrão, em pixels CSS relativos à janela. Use `palco` para coordenadas no SVG. Consulte o [exemplo responsivo](.agents/skills/animar-mascote/assets/interacao.html) para coordenar uma animação inteira.
+
+## Marcadores e interrupções
+
+Os três formatos interativos usam o mesmo relógio. No HTML autônomo, use `window.mascote`. Para um componente, use `MascoteExportado.montar(elemento)`. Na biblioteca, use `MotorMascotes.montar(elemento, projeto)`. O exemplo pressupõe a ficha [objetos.json](.agents/skills/animar-mascote/assets/objetos.json).
+
+```js
+function capturar(ator, retratoPNG, mostrar) {
+  const remover = ator.assinar('marcador', sinal => {
+    if (sinal.cena === 'Selfie' && sinal.marcador === 'Flash') {
+      ator.slot('foto', retratoPNG)
+      mostrar()
+    }
+  })
+  ator.evento('Selfie')
+  return remover
+}
+
+// No player.html, chame capturar(window.mascote, foto, revelar).
+// Na página do app, use o componente gerado com o mesmo projeto.
+const ator = MascoteExportado.montar(document.querySelector('#ator'))
+const cancelarEscuta = capturar(ator, foto, revelar)
+// Ao sair da tela, execute cancelarEscuta() e ator.destruir().
+```
+
+- Declare `markers: [{name:'Flash',t:0.46}]` na cena. `assinar(tipo, função)` aceita `marcador`, `conclusao` e `interrupcao`. Retorna uma função para cancelar essa assinatura ou `false` se inválida. Cada sinal tem `tipo`, `cena`, `marcador` (ou `null`), `progresso` normalizado e `reduzido`.
+- O player percorre em ordem os marcadores cruzados numa atualização. Cada volta da sequência é uma nova passagem. Pausar preserva a posição. Trocar de cena interrompe a anterior e descarta seus próximos sinais, inclusive quando a troca ocorre dentro de um callback. A destruição é silenciosa e definitiva.
+- `pose(nome, t)` ou `pose(indice, t)` seleciona uma posição sem disparar os marcadores anteriores nem a conclusão. Os índices da API começam em zero. Se houver uma passagem em andamento, ela é interrompida. `continuar()` segue a sequência depois desse ponto.
+- Com movimento reduzido, a cena disparada exibe uma pose estática, entrega os marcadores em ordem e conclui uma vez, sem repetir automaticamente. Um resultado de negócio deve sempre vir do aplicativo. Um marcador decide quando exibir um resultado já disponível.
+- Repouso, pausa e pose estática dispensam quadros contínuos. Um novo comando, o cursor, um impulso ou a mudança de preferência de movimento reativa o trabalho necessário. Após remontagem ou destruição, a referência antiga recusa comandos, não emite sinais e informa `rodando: false`.
+
+## Conteúdo por camada
+
+Na ficha, use o nome da camada como chave de `slots`. No projeto editável, a declaração fica em `layers[i].slot`, junto com a peça. O identificador é único por personagem e acompanha a camada. A caixa `[x,y,largura,altura]` usa coordenadas de palco em repouso. A sobreposição fica dentro da peça, respeitando seu pivô, recorte, opacidade, hierarquia e contatos.
+
+```json
+{
+  "slots": {
+    "meu.foto": {"id":"foto","type":"image","box":[400,127,46,74],"radius":5,"fit":"slice"},
+    "Corpo": {"id":"placar","type":"text","box":[284,180,72,34],"initial":"9/10","color":"#ffffff"}
+  }
+}
+```
+
+Use `ator.slot('placar','10/10')` ou `ator.slot('foto',dados)`. Imagens aceitam URLs de dados base64 PNG, JPEG ou WebP com cabeçalho correspondente e até 8 MiB de texto codificado. O navegador decodifica a imagem. Use `meet` para preservar a imagem inteira ou `slice` para preencher a caixa. Textos simples aceitam até 512 unidades UTF-16. Valores incompatíveis e nomes inexistentes retornam `false`. Passe `null` para restaurar `initial` ou retirar a sobreposição. Uma troca em tempo de execução vale só para aquela instância.
+
+## Alvos na página
+
+```js
+ator.acompanhar('#resultado', {anchor:[0.5, 0.5]})
+ator.acompanhar(botao, {
+  arm:'Braço direito', hand:'Mão direita', reach:106, anchor:[0.5, 0.5]
+})
+```
+
+Sem braço, o comando dirige o olhar de um personagem com olhos configurados. Para apontar, use um segmento com `span.to` ligado à mão e o mesmo pai na mão e no segmento. O limite é o menor entre `reach` e o máximo de `span.range`, em unidades locais. A âncora usa frações da caixa do elemento. O vínculo mede rolagem, tamanho e transformações com a matriz do palco. Uma peça já presa a um objeto deve ser liberada antes de apontar, pois o alvo temporário tem prioridade.
+
+O comando retorna `false` para alvos ou ligações inválidas. Consulte `ator.alvo()` depois do próximo quadro para distinguir `ok`, `ausente` e `fora-do-alcance`. Use `ator.soltarAlvo()` ao terminar. Uma nova cena ou pose, repouso, liberação e desmontagem também removem o vínculo. Aplique o comando depois de iniciar o evento. Para testar, copie [alvo.html](.agents/skills/animar-mascote/assets/alvo.html) para a pasta do componente de `objetos.json`. O exemplo usa um desenho local sem acessar a câmera.

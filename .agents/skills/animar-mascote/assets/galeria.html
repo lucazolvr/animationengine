@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galeria de gestos</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.5 system-ui,sans-serif;color:#232139;background:#f5f5fa;--blue:#5145cc}
+body{margin:0 auto;max-width:1210px;padding:clamp(12px,3vw,38px)}
+header,.row,.title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.title{justify-content:space-between}
+header{padding-bottom:24px}
+h1,h2{margin:0;letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere}
+h1{font-size:1.6rem} h2{font-size:1.28rem}
+small,output{font-size:.83rem;color:#67647f;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:20px;align-items:start}
+article,aside{min-width:0;background:white;padding:18px;border:1px solid #e7e6ef;border-radius:22px;box-shadow:0 7px 24px #20195107}
+button,input,select,a{font:inherit;font-size:.9rem;color:inherit;border:1px solid #deddea;border-radius:11px;background:white;min-height:42px;max-width:100%;padding:9px 12px}
+button,a,select{cursor:pointer;font-weight:600}
+button:hover,a:hover{background:#f1f0ff}
+a{color:var(--blue);text-decoration:none}
+:focus-visible{outline:3px solid #807af8;outline-offset:2px}
+#screen{display:grid;place-items:center;border-radius:14px;margin:16px 0;background:#faf9fe;overflow:hidden;border:1px solid #19153910}
+#screen[data-bg="escuro"]{background:#1b1b2a}
+#screen[data-bg="grade"]{background:repeating-conic-gradient(#e7e6ee 0 25%,#fafaff 0 50%) 0 0 /24px 24px}
+#actor{width:100%;max-height:46vh;aspect-ratio:640/430}
+#play{background:var(--blue);color:white;border:0;min-width:105px}
+#seek{min-width:60px;flex:1;margin:0;padding:0;accent-color:var(--blue)}
+#downloads{margin-top:16px;border-top:1px solid #ebeaf2;padding-top:16px}
+#items{max-height:64vh;overflow:auto;margin-top:14px;display:grid;gap:5px;padding:4px}
+#items button{display:flex;align-items:center;gap:12px;text-align:left;padding:6px 10px;border:1px solid transparent;min-width:0}
+#items [aria-current=true]{background:#f1efff;color:var(--blue);border-color:#c6c0ff}
+#items img{width:64px;height:56px;object-fit:contain;background:#f7f7fb;border-radius:8px}
+#items span{overflow-wrap:anywhere} #items small{display:block;font-weight:400}
+#search{width:100%} #group{flex:1;min-width:100px}
+@media(max-width:770px){main{grid-template-columns:1fr;gap:12px}article,aside{padding:12px}header{padding:8px 0 14px}h1{font-size:1.28rem}#actor{max-height:34vh}#items{max-height:46vh}.row{gap:6px}button,select,a{padding:8px}}
+</style>
+<header><h1>Galeria de gestos</h1><small id="count"></small></header>
+<main>
+<article aria-label="Reprodução">
+<div class="title"><h2 id="name"></h2><select id="background" aria-label="Fundo"><option value="grade">Quadriculado</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></div>
+<div id="screen" data-bg="grade"><div id="actor"></div></div>
+<div class="row"><input type="range" id="seek" min="0" max="10000" step="1" value="0" aria-label="Progresso"><output id="time"></output></div>
+<div class="row">
+<button id="prev" aria-label="Anterior">←</button><button id="play">Reproduzir</button><button id="next" aria-label="Próxima">→</button>
+<select id="speed" aria-label="Velocidade"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+<select id="mode" aria-label="Ao concluir"><option value="stop">Uma vez</option><option value="loop">Repetir</option><option value="all">Sequência</option></select>
+</div>
+<div class="row" id="downloads"></div>
+</article>
+<aside aria-label="Cenas">
+<div class="row"><input id="search" type="search" placeholder="Buscar gesto…" aria-label="Buscar gesto"><select id="group" aria-label="Grupo"><option value="">Todos os grupos</option></select></div>
+<div id="items"></div>
+</aside>
+</main>
+<script>/*PLAYER*/</script>
+<script>
+'use strict';
+const cards=/*CARDS*/,get=id=>document.getElementById(id);
+const actor=MascoteExportado.montar(get('actor'));
+const root=get('actor').shadowRoot,svg=root.querySelector('svg');
+const preference=matchMedia('(prefers-reduced-motion: reduce)');
+let index=0,progress=0,frame=null,then=null;
+const button=root.querySelector('button');
+const clock=n=>n.toFixed(2).replace('.',',')+' s';
+function pose(t){
+  progress=Math.min(1,Math.max(0,t));
+  actor.pose(index,progress);
+  get('seek').value=Math.round(progress*10000);
+  get('time').textContent=clock(progress*cards[index].duracao)+' / '+clock(cards[index].duracao);
+}
+function pause(){
+  if(frame!==null)cancelAnimationFrame(frame);
+  frame=then=null;get('play').textContent='Reproduzir';
+}
+function tick(now){
+  const elapsed=then===null?0:(now-then)/1000;
+  then=now;
+  pose(progress+elapsed*Number(get('speed').value)/cards[index].duracao);
+  if(progress===1){
+    const mode=get('mode').value;
+    if(mode==='stop'||(mode==='all'&&index===cards.length-1)){pause();return}
+    if(mode==='all'){select(index+1,true);return}
+    then=null;pose(0);
+  }
+  frame=requestAnimationFrame(tick);
+}
+function play(){
+  pause();
+  if(progress===1)pose(0);
+  get('play').textContent='Pausar';frame=requestAnimationFrame(tick);
+}
+function select(i,autoplay=false){
+  pause();index=(i+cards.length)%cards.length;
+  const c=cards[index];
+  get('name').textContent=c.evento;
+  button.setAttribute('aria-label','Repetir '+c.evento);
+  svg.setAttribute('viewBox',(c.view||[0,0,640,430]).join(' '));
+  get('actor').style.aspectRatio=c.largura+'/'+c.altura;
+  button.style.aspectRatio=c.largura+'/'+c.altura;
+  const files=get('downloads');
+  files.replaceChildren(document.createTextNode('Baixar'));
+  for(const [fmt,path] of Object.entries(c.arquivos)){
+    const link=document.createElement('a');
+    link.textContent=fmt.toUpperCase();link.href='./'+path;link.download=path;files.append(link);
+  }
+  if(!Object.keys(c.arquivos).length)files.textContent='Sem arquivos disponíveis';
+  for(const b of get('items').querySelectorAll('button'))b.setAttribute('aria-current',String(Number(b.value)===index));
+  pose(!autoplay&&preference.matches?.52:0);
+  if(autoplay)play();
+}
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function filter(){
+  const items=get('items');items.replaceChildren();
+  cards.forEach((c,i)=>{
+    if(!norm(c.evento).includes(norm(get('search').value))||(get('group').value&&c.grupo!==get('group').value))return;
+    const b=document.createElement('button'),text=document.createElement('span'),meta=document.createElement('small');
+    b.value=i;b.onclick=()=>select(i,!preference.matches);b.setAttribute('aria-current',String(i===index));
+    if(c.miniatura){const img=new Image();img.alt='';img.src=c.miniatura;b.append(img)}
+    text.textContent=c.evento;meta.textContent=[c.grupo,clock(c.duracao)].filter(Boolean).join(' · ');
+    text.append(meta);b.append(text);items.append(b);
+  });
+  get('count').textContent=items.childElementCount+' de '+cards.length+' gestos';
+  if(!items.childElementCount)items.textContent='Nenhum gesto encontrado.';
+}
+for(const group of new Set(cards.map(c=>c.grupo).filter(Boolean)))get('group').add(new Option(group,group));
+if(get('group').length===1)get('group').hidden=true;
+get('search').oninput=get('group').onchange=filter;
+get('background').onchange=e=>get('screen').dataset.bg=e.target.value;
+get('play').onclick=()=>frame===null?play():pause();
+button.onclick=()=>{pose(0);play()};
+get('seek').oninput=e=>{pause();pose(+e.target.value/10000)};
+get('next').onclick=()=>select(index+1,!preference.matches);
+get('prev').onclick=()=>select(index-1,!preference.matches);
+document.addEventListener('keydown',e=>{
+  if(e.target!==document.body)return;
+  if(['ArrowRight','ArrowLeft',' '].includes(e.key)){
+    e.preventDefault();get(e.key===' '?'play':e.key==='ArrowRight'?'next':'prev').click();
+  }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+preference.addEventListener('change',()=>{pause();pose(.52)});
+filter();select(0);
+</script>
+</html>
