@@ -20,7 +20,9 @@ with TemporaryDirectory(prefix='teste npx ') as tmp:
         assert 'package/estudio.html' in members
         assert 'package/.agents/skills/animar-mascote/SKILL.md' in members
         for item in ['references/direcao.md','scripts/movimento.py','assets/direcao.json',
-                     'assets/componente.js','assets/interacao.html']:
+                     'assets/componente.js','assets/interacao.html','assets/alvo.html',
+                     'assets/objetos.json','assets/acessorios.json','assets/galeria.html',
+                     'scripts/direcao.py','scripts/lote.py','scripts/acessorios.py']:
             assert 'package/.agents/skills/animar-mascote/'+item in members
         assert all('/.venv/' not in m and '/.qa/' not in m for m in members)
     args = [npx, '--yes', './'+package.name, '--project']
